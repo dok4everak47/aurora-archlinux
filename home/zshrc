@@ -1,0 +1,36 @@
+# ~/.zshrc — 仅交互式 zsh 读取；由 ~/nix/nixfiles 管理（符号链接，改这里等于改仓库）
+# 注意：Omarchy 的 ~/.bashrc 里那套 bash 别名/函数在 zsh 下不加载，
+#       需要的话在这里按 zsh 语法自己写。
+
+# 补全
+autoload -Uz compinit && compinit -C
+
+# 历史
+HISTFILE="${XDG_STATE_HOME:-$HOME/.local/state}/zsh/history"
+mkdir -p "${HISTFILE:h}"
+HISTSIZE=20000
+SAVEHIST=20000
+setopt SHARE_HISTORY HIST_IGNORE_ALL_DUPS HIST_IGNORE_SPACE
+setopt AUTO_CD EXTENDED_GLOB
+
+# 与 Omarchy 习惯一致的几个别名
+alias ls='ls --color=auto'
+alias ll='ls -lh'
+alias la='ls -lah'
+
+# 提示符：优先用 flake 装的 starship（~/.nix-profile/bin 在 /usr/bin 之前）
+if [ "${TERM:-}" != "dumb" ] && command -v starship >/dev/null 2>&1; then
+  eval "$(starship init zsh)"
+else
+  PROMPT='%F{green}%n@%m%f %F{blue}%~%f %# '
+fi
+
+# yazi：退出时把当前目录带回 shell（官方推荐包装）
+y() {
+  local tmp c
+  tmp="$(mktemp -t yazi-cwd.XXXXXX)" || return 1
+  yazi "$@" --cwd-file="$tmp"
+  c="$(command cat -- "$tmp" 2>/dev/null)"
+  [ -n "$c" ] && [ "$c" != "$PWD" ] && builtin cd -- "$c"
+  rm -f -- "$tmp"
+}

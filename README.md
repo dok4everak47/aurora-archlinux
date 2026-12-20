@@ -129,3 +129,25 @@ rm -rf ~/nix/deepseek-harness ~/nix/fcitx5-rime   # 只丢掉两个壳 flake 的
   ```
 
   想改回：`chsh -s /bin/bash`。
+
+## 点文件与 starship
+
+`home/` 下是受管的点文件，`scripts/link-dotfiles.sh` 把它们符号链接到 `$HOME`（已存在的普通文件会先备份成 `*.bak.<时间戳>`）：
+
+```
+home/zshenv  →  ~/.zshenv     所有 zsh 都读：Omarchy 环境 + Nix profile 优先
+home/zshrc   →  ~/.zshrc      交互式：补全、历史、别名、starship、yazi 的 y()
+```
+
+用法（在仓库目录里执行，链接的是仓库里的**可变文件**，不是 store 副本，所以改完立即生效）：
+
+```bash
+cd ~/nix/nixfiles
+nix run .#link-dotfiles          # 加 -- --dry-run 预览
+```
+
+之后的改法就是「直接编辑」：`~/.zshrc` 本身就是仓库里的 `home/zshrc`，改完 `git diff` / `git commit` 即可，不用重新 install。
+
+**starship**：来自 `pkgsDsh.starship`（nixpkgs 26.11，1.28.0）——用 26.11 是因为 25.11 里还是 1.24.2，和你原来的系统版 1.28.1 差得远。它在 `~/.nix-profile/bin`，优先于 `/usr/bin/starship`（pacman 装的 1.28.1，可以留着也可以 `sudo pacman -Rns starship`）。`~/.config/starship.toml` 保持原样，不受影响。
+
+`~/.zshrc` 里对 `TERM=dumb` 做了保护：那种终端下回退到内置提示符，避免 starship 刷 `[ERROR] Under a 'dumb' terminal`。

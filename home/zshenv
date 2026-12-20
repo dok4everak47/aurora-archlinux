@@ -1,0 +1,15 @@
+# ~/.zshenv — 所有 zsh（含非交互脚本）都会读这个文件
+# 作用：把 Omarchy 的环境和 Nix profile 补回来（zsh 不会自动读 /etc/profile.d/*）
+
+# Omarchy 的 PATH / OMARCHY_PATH 单一来源
+if [ -r /usr/share/omarchy/default/bash/env-bootstrap ]; then
+  . /usr/share/omarchy/default/bash/env-bootstrap
+fi
+
+# Nix：flake 装的 git/zsh/yazi/dsh 优先于 /usr/bin 里的同名系统包
+export NIX_PROFILES="/nix/var/nix/profiles/default ${HOME}/.nix-profile"
+if [ -d "${HOME}/.nix-profile/bin" ]; then
+  path=("${HOME}/.nix-profile/bin" "/nix/var/nix/profiles/default/bin" $path)
+fi
+typeset -U path
+export PATH

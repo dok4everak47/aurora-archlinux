@@ -29,6 +29,7 @@
               pkgs.git
               pkgs.zsh
               pkgs.yazi
+              pkgsDsh.starship
             ];
           };
 
@@ -51,6 +52,14 @@
             fi
             printf '已安装 /etc/nix/nix.conf 并重启 nix-daemon\n'
             grep -E '^(substituters|trusted-substituters) ' /etc/nix/nix.conf || true
+          '';
+
+          # 把 home/ 下的点文件链接到 $HOME（不需要 root）
+          link-dotfiles = pkgs.writeShellScriptBin "link-dotfiles" ''
+            # 用当前目录里的 home/（可变、跟着 git），不用 store 副本
+            src="$PWD/home"
+            [ -d "$src" ] || src="${./home}"
+            exec ${pkgs.bash}/bin/bash ${./scripts/link-dotfiles.sh} --source "$src" "$@"
           '';
 
           # 把 flake 装的 zsh 设为默认登录 shell（需要 root；会自动补 /etc/shells）
@@ -76,6 +85,10 @@
         set-default-shell = {
           type = "app";
           program = "${self.packages.${system}.set-default-shell}/bin/set-default-shell";
+        };
+        link-dotfiles = {
+          type = "app";
+          program = "${self.packages.${system}.link-dotfiles}/bin/link-dotfiles";
         };
       });
     };
