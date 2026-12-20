@@ -18,6 +18,11 @@ alias ls='ls --color=auto'
 alias ll='ls -lh'
 alias la='ls -lah'
 
+# zsh 插件（sheldon）：必须在提示符初始化之前
+if command -v sheldon >/dev/null 2>&1; then
+  eval "$(sheldon source)"
+fi
+
 # 提示符：优先用 flake 装的 starship（~/.nix-profile/bin 在 /usr/bin 之前）
 if [ "${TERM:-}" != "dumb" ] && command -v starship >/dev/null 2>&1; then
   eval "$(starship init zsh)"

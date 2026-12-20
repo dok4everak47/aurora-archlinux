@@ -30,6 +30,7 @@
               pkgs.zsh
               pkgs.yazi
               pkgsDsh.starship
+              pkgs.sheldon
             ];
           };
 

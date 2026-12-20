@@ -151,3 +151,24 @@ nix run .#link-dotfiles          # 加 -- --dry-run 预览
 **starship**：来自 `pkgsDsh.starship`（nixpkgs 26.11，1.28.0）——用 26.11 是因为 25.11 里还是 1.24.2，和你原来的系统版 1.28.1 差得远。它在 `~/.nix-profile/bin`，优先于 `/usr/bin/starship`（pacman 装的 1.28.1，可以留着也可以 `sudo pacman -Rns starship`）。`~/.config/starship.toml` 保持原样，不受影响。
 
 `~/.zshrc` 里对 `TERM=dumb` 做了保护：那种终端下回退到内置提示符，避免 starship 刷 `[ERROR] Under a 'dumb' terminal`。
+
+## zsh 插件（sheldon）
+
+- 二进制：`pkgs.sheldon` 0.8.5（flake 里），`~/.nix-profile/bin/sheldon`
+- 清单：`home/sheldon/plugins.toml` → `~/.config/sheldon/plugins.toml`（目录级符号链接）
+- 锁定：`home/sheldon/plugins.lock` → `~/.local/share/sheldon/plugins.lock`（sheldon 默认把 lock 放数据目录，这里链接回仓库才能进 git）
+- 启用：`~/.zshrc` 里 `eval "$(sheldon source)"`，放在 starship 之前
+
+当前三个插件（顺序即加载顺序）：`zsh-completions` → `zsh-autosuggestions` → `zsh-syntax-highlighting`（高亮必须最后）。
+
+加/改插件：
+
+```bash
+$EDITOR ~/.config/sheldon/plugins.toml    # 就是仓库里的 home/sheldon/plugins.toml
+sheldon lock --update                      # 拉取并更新 plugins.lock
+cd ~/nix/nixfiles && git add -A && git commit -m 'sheldon: 加 xxx 插件'
+```
+
+插件源码克隆在 `~/.local/share/sheldon/repos/`（不进 git，`sheldon lock --update` 会重建）。
+
+验证：`zsh -ilc 'typeset -f _zsh_highlight >/dev/null && echo ok'`。

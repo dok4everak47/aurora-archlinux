@@ -1,0 +1,37 @@
+version = "0.8.5"
+home = "/home/dok4ever"
+config_dir = "/home/dok4ever/.config/sheldon"
+data_dir = "/home/dok4ever/.local/share/sheldon"
+config_file = "/home/dok4ever/.config/sheldon/plugins.toml"
+
+[[plugins]]
+name = "zsh-completions"
+source_dir = "/home/dok4ever/.local/share/sheldon/repos/github.com/zsh-users/zsh-completions"
+files = ["/home/dok4ever/.local/share/sheldon/repos/github.com/zsh-users/zsh-completions/zsh-completions.plugin.zsh"]
+apply = ["source"]
+
+[plugins.hooks]
+
+[[plugins]]
+name = "zsh-autosuggestions"
+source_dir = "/home/dok4ever/.local/share/sheldon/repos/github.com/zsh-users/zsh-autosuggestions"
+files = ["/home/dok4ever/.local/share/sheldon/repos/github.com/zsh-users/zsh-autosuggestions/zsh-autosuggestions.plugin.zsh"]
+apply = ["source"]
+
+[plugins.hooks]
+
+[[plugins]]
+name = "zsh-syntax-highlighting"
+source_dir = "/home/dok4ever/.local/share/sheldon/repos/github.com/zsh-users/zsh-syntax-highlighting"
+files = ["/home/dok4ever/.local/share/sheldon/repos/github.com/zsh-users/zsh-syntax-highlighting/zsh-syntax-highlighting.plugin.zsh"]
+apply = ["source"]
+
+[plugins.hooks]
+
+[templates]
+PATH = 'export PATH="{{ dir }}:$PATH"'
+path = 'path=( "{{ dir }}" $path )'
+fpath = 'fpath=( "{{ dir }}" $fpath )'
+source = """
+{{ hooks?.pre | nl }}{% for file in files %}source "{{ file }}"
+{% endfor %}{{ hooks?.post | nl }}"""
