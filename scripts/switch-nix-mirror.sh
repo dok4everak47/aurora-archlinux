@@ -60,10 +60,6 @@ if [[ -z "$CONF" ]]; then
   fi
 fi
 
-if [[ "$CONF" == /etc/nix/* ]] && ((EUID != 0)); then
-  die "多用户安装需要修改 $CONF，请用 sudo 运行本脚本"
-fi
-
 # ---------------------------------------------------------------- 生成新配置
 build_conf() { # $1=原文件内容 -> stdout 新文件内容
   local conf="$1"
@@ -104,6 +100,10 @@ else
     info "目标文件: $CONF（--dry-run，不写入）"
     printf '%s\n' "$updated"
     exit 0
+  fi
+
+  if [[ "$CONF" == /etc/nix/* ]] && ((EUID != 0)); then
+    die "多用户安装需要修改 $CONF，请用 sudo 运行本脚本（--dry-run 不需要）"
   fi
 
   mkdir -p "$(dirname -- "$CONF")"

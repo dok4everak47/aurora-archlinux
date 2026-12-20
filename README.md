@@ -65,3 +65,28 @@ nix profile install path:~/nix/nixfiles   # 重建并替换同名条目
 ```
 
 注意 flake 在 git 仓库里时，**未提交的改动不会进入构建**（`nix build` 只看已跟踪文件），所以改完先 commit 再 install/switch。
+
+## 镜像选择（本机 2026-12-20 实测）
+
+`--dry-run` 不需要 root，正式写入才需要 sudo：
+
+```bash
+nix run .#switch-nix-mirror -- --dry-run
+sudo nix run .#switch-nix-mirror -- --mirror https://mirrors.tuna.tsinghua.edu.cn/nix-channels/store
+```
+
+| 镜像 | narinfo 命中率* | 单 nar 下载速度 | `nix-cache-info` 延迟 |
+| --- | --- | --- | --- |
+| TUNA | 34.5% | 9.3 MB/s | 0.17 s |
+| NJU | 32.8% | — | 0.18 s |
+| CERNET | 8.6% | 4.1 MB/s | 0.26 s |
+| USTC | 8.6% | — | 0.16 s |
+| cache.nixos.org | 100%（基准） | 1.5 MB/s | 0.31 s |
+
+\* 从 58 个官方缓存里确实存在的 aarch64 store path 抽样。镜像对大版本新包（nixpkgs 27.05pre）同步滞后，所以配置里保留 `https://cache.nixos.org/` 兜底。
+
+## 杂项
+
+- `nix build -L` 无输出 = 缓存命中，`exit 0` 即成功；想看路径加 `--print-out-paths`。
+- `/etc/nixos` 是 NixOS 的东西，这台机器没有也不需要。
+- 本仓库只管「装了什么 + 系统 nix.conf」；dotfiles 和 Omarchy 的系统配置不在范围内。
