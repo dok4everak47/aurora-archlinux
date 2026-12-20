@@ -2,19 +2,15 @@
   description = "dok4ever 的 Nix 环境（Arch/Omarchy；无 NixOS、无 home-manager）";
 
   inputs = {
-    # 与本机 fcitx5-rime 的锁一致，保证复用 store 里已有的构建结果
+    # 25.11：给 fcitx5-rime 用。锁在具体 rev 上，避免跟着频道漂移触发重编
     nixpkgs.url = "github:NixOS/nixpkgs/b6018f87da91d19d0ab4cf979885689b469cdd41";
 
-    # 两个本地 flake。dsh 不 follows，保留它自己的 nixpkgs 26.11，避免用 25.11 重编
-    deepseek-harness.url = "path:/home/dok4ever/nix/deepseek-harness";
-
-    fcitx5-rime = {
-      url = "path:/home/dok4ever/nix/fcitx5-rime";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    # 26.11：dsh 只存在于这个频道。用 tarball 而不是 github:，
+    # 因为本机未登录 GitHub，github: 会撞 API 限流（HTTP 403）
+    nixpkgs-dsh.url = "https://channels.nixos.org/nixos-26.11/nixexprs.tar.zst";
   };
 
-  outputs = { self, nixpkgs, deepseek-harness, fcitx5-rime }:
+  outputs = { self, nixpkgs, nixpkgs-dsh }:
     let
       systems = [ "aarch64-linux" "x86_64-linux" ];
       forAllSystems = nixpkgs.lib.genAttrs systems;
@@ -22,18 +18,19 @@
       packages = forAllSystems (system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
+          pkgsDsh = nixpkgs-dsh.legacyPackages.${system};
         in {
-          # 一次性复现当前 `nix profile` 里的两个包：dsh + fcitx5-rime
+          # 一次装齐：dsh（26.11）+ fcitx5-rime（25.11）
           default = pkgs.symlinkJoin {
             name = "dok4ever-env";
             paths = [
-              deepseek-harness.packages.${system}.default
-              fcitx5-rime.packages.${system}.default
+              pkgsDsh.deepseek-harness
+              pkgs.fcitx5-rime
             ];
           };
 
-          deepseek-harness = deepseek-harness.packages.${system}.deepseek-harness;
-          fcitx5-rime = fcitx5-rime.packages.${system}.fcitx5-rime;
+          deepseek-harness = pkgsDsh.deepseek-harness;
+          fcitx5-rime = pkgs.fcitx5-rime;
 
           # 系统 nix.conf 的真值（带镜像块），用来 diff / 审阅
           nix-conf = pkgs.writeText "nix.conf" (builtins.readFile ./nix/nix.conf);

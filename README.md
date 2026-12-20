@@ -90,3 +90,18 @@ sudo nix run .#switch-nix-mirror -- --mirror https://mirrors.tuna.tsinghua.edu.c
 - `nix build -L` 无输出 = 缓存命中，`exit 0` 即成功；想看路径加 `--print-out-paths`。
 - `/etc/nixos` 是 NixOS 的东西，这台机器没有也不需要。
 - 本仓库只管「装了什么 + 系统 nix.conf」；dotfiles 和 Omarchy 的系统配置不在范围内。
+
+## 为什么不依赖 ~/nix 下另外两个目录
+
+`~/nix/deepseek-harness` 和 `~/nix/fcitx5-rime` 是早先为 `nix profile install` 建的**薄壳 flake**（目录里只有 flake.nix / flake.lock / README，没有源码）。现在两者已经内联进本仓库：
+
+- dsh 来自 `nixpkgs-dsh`（nixos-26.11 tarball 输入）里的 `pkgs.deepseek-harness`
+- fcitx5-rime 来自 `nixpkgs`（25.11）里的 `pkgs.fcitx5-rime`
+
+内联后构建结果**逐字节相同**（`/nix/store/lj0jkvd…-dok4ever-env`、`dsh` 仍是 `/nix/store/q0f4…-deepseek-harness-0.2.2-rc.3`），没有触发任何重编。所以那两个目录对构建已无用处，确认不需要后可以直接删除：
+
+```bash
+rm -rf ~/nix/deepseek-harness ~/nix/fcitx5-rime   # 只丢掉两个壳 flake 的 2 个 commit
+```
+
+注意：`github:` 形式的 nixpkgs 输入在本机可能撞 GitHub API 限流（HTTP 403），所以 dsh 那条用 tarball URL。

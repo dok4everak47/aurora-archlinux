@@ -1,51 +1,6 @@
 {
   "nodes": {
-    "deepseek-harness": {
-      "inputs": {
-        "nixpkgs": "nixpkgs"
-      },
-      "locked": {
-        "lastModified": 1797756095,
-        "narHash": "sha256-Z5Sd6N1shi7j0JWsN8Q8w6l2/HE128IbyUZSWplCJCg=",
-        "path": "/home/dok4ever/nix/deepseek-harness",
-        "type": "path"
-      },
-      "original": {
-        "path": "/home/dok4ever/nix/deepseek-harness",
-        "type": "path"
-      }
-    },
-    "fcitx5-rime": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1797763856,
-        "narHash": "sha256-YSCExs1XPPZndN58NM2Md9F5lw0iRXAxD/YeZl+4u7I=",
-        "path": "/home/dok4ever/nix/fcitx5-rime",
-        "type": "path"
-      },
-      "original": {
-        "path": "/home/dok4ever/nix/fcitx5-rime",
-        "type": "path"
-      }
-    },
     "nixpkgs": {
-      "locked": {
-        "lastModified": 1797719385,
-        "narHash": "sha256-OOOkS9mSubA41I+7frMerCJFGCvuxqoJ3x1J+IakMqg=",
-        "rev": "278fc0985ac9e8660f513971a9192699f0b63dd1",
-        "type": "tarball",
-        "url": "https://releases.nixos.org/nixos/26.11/nixos-26.11.3145.278fc0985ac9/nixexprs.tar.zst"
-      },
-      "original": {
-        "type": "tarball",
-        "url": "https://channels.nixos.org/nixos-26.11/nixexprs.tar.zst"
-      }
-    },
-    "nixpkgs_2": {
       "locked": {
         "lastModified": 1782847189,
         "narHash": "sha256-twXPFqFsrrY5r28Zh7Homgcp2gUMBgQ6WDS98Q/3xFI=",
@@ -61,11 +16,23 @@
         "type": "github"
       }
     },
+    "nixpkgs-dsh": {
+      "locked": {
+        "lastModified": 1797719385,
+        "narHash": "sha256-OOOkS9mSubA41I+7frMerCJFGCvuxqoJ3x1J+IakMqg=",
+        "rev": "278fc0985ac9e8660f513971a9192699f0b63dd1",
+        "type": "tarball",
+        "url": "https://releases.nixos.org/nixos/26.11/nixos-26.11.3145.278fc0985ac9/nixexprs.tar.zst"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://channels.nixos.org/nixos-26.11/nixexprs.tar.zst"
+      }
+    },
     "root": {
       "inputs": {
-        "deepseek-harness": "deepseek-harness",
-        "fcitx5-rime": "fcitx5-rime",
-        "nixpkgs": "nixpkgs_2"
+        "nixpkgs": "nixpkgs",
+        "nixpkgs-dsh": "nixpkgs-dsh"
       }
     }
   },
