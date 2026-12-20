@@ -39,3 +39,29 @@ nix flake update
 - **两个输入版本不同是故意的**：dsh 需要它自己的 nixpkgs 26.11；`fcitx5-rime` 的 `nixpkgs.follows = "nixpkgs"` 复用 25.11。把 dsh 也 follows 成 25.11 会导致**从源码重编**，不要改。
 - **输入用绝对 `path:`**：纯求值模式下 `path:../deepseek-harness` 会被解析到 `/nix/store/deepseek-harness`（不存在）。所以写死 `/home/dok4ever/nix/...`；换机器/换目录时要一起改。
 - **`/etc/nixos` 不存在也不用建**：那是 NixOS 的东西。这里的系统配置只有 `/etc/nix/nix.conf`，已由 `nix/nix.conf` 托管。
+
+## 迁移记录（2026-12-20）
+
+原来 `~/.nix-profile` 里是两条手装条目，现在合并成一条：
+
+```
+改造前: deepseek-harness + fcitx5-rime（各自 path/git+file 安装）
+改造后: nixfiles → /nix/store/…-dok4ever-env（bin/dsh、lib/fcitx5/librime.so、share/fcitx5/addon/rime.conf 都在）
+```
+
+踩过的坑：**不能先装新条目再删旧的**。两条都提供 `bin/dsh` 时，`nix profile install` 会报文件冲突并提示 `--priority`；此时若顺手 `profile remove` 旧条目，profile 会变空（`dsh: command not found`）。正确顺序是先删旧条目再 `nix profile add`，或者用 `--priority` 明确让新的赢。
+
+回滚：
+
+```bash
+nix profile rollback          # 回到上一个 profile 代（历史见 nix profile history）
+nix profile list              # 确认条目
+```
+
+改完配置后重新应用：
+
+```bash
+nix profile install path:~/nix/nixfiles   # 重建并替换同名条目
+```
+
+注意 flake 在 git 仓库里时，**未提交的改动不会进入构建**（`nix build` 只看已跟踪文件），所以改完先 commit 再 install/switch。
