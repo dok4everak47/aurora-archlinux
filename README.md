@@ -185,6 +185,7 @@ cd ~/nix/nixfiles && git add -A && git commit -m 'sheldon: 加 xxx 插件'
 | `you-should-use` | 敲完整命令时提示「你有这个别名」 |
 | `direnv hook zsh` | 进入目录自动加载 `.envrc`（配合 `direnv allow`） |
 | `atuin init zsh` | 历史数据库，`Ctrl-R` 变成 atuin 搜索（`↑` 仍是 substring search） |
+| `fzf --zsh` | `^T` 用 fd 选文件并带 bat 预览、`Alt-C` 跳目录；`^R` 显式重绑回 atuin |
 
 sheldon 当前插件（顺序即加载顺序）：`zsh-completions` → `zsh-autosuggestions` → `zsh-history-substring-search` → `zsh-you-should-use` → `zsh-syntax-highlighting`。
 
