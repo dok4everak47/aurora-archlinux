@@ -45,6 +45,23 @@
               pkgsDsh.ripgrep
               # Wayland 原生（Hyprland 下比 gtk3 版更合适）
               pkgsDsh.emacs-pgtk
+              # tree-sitter 语法包：Emacs 自带 treesit 但**不带**语法库，缺了
+              # c-ts-mode / python-ts-mode 会静默不启用（treesit-language-available-p
+              # 返回 nil）。装上后 init.el 把它们加进 treesit-extra-load-path。
+              (pkgsDsh.emacsPackages.treesit-grammars.with-grammars (p: [
+                p.tree-sitter-c
+                p.tree-sitter-cpp
+                p.tree-sitter-python
+                p.tree-sitter-bash
+                p.tree-sitter-json
+                p.tree-sitter-yaml
+                p.tree-sitter-markdown
+                p.tree-sitter-cmake
+                p.tree-sitter-toml
+                p.tree-sitter-javascript
+                p.tree-sitter-typescript
+                p.tree-sitter-dockerfile
+              ]))
 
               # --- emacs-config 用到的工具链（原 macOS 系统包 / Homebrew 的位置）---
               # C 与 ARM64 汇编：clangd 喂 eglot，clang-format 给保存即格式化

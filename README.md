@@ -195,7 +195,7 @@ sheldon 当前插件（顺序即加载顺序）：`zsh-completions` → `zsh-aut
 
 **所有命令行工具都来自 flake，不用 pacman / yay。** `~/.nix-profile/bin` 在 `PATH` 里先于 `/usr/bin`，同名系统包即使还在也不受影响。
 
-flake 提供的：`dsh`、`fcitx5-rime`、`git`、`zsh`、`yazi`、`emacs`(31.1 pgtk)、`starship`、`sheldon`、`direnv`、`atuin`、`fzf`、`zoxide`、`mise`、`eza`、`bat`、`fd`、`rg`，外加 **emacs-config 的工具链**：`clang-tools`(clangd/clang-format/clang-tidy)、`pandoc`、`texlive`(scheme-basic + dvisvgm，合并成一棵树)、`pyright`、`mu`(1.12.13)、`isync`(mbsync)、`msmtp`。
+flake 提供的：`dsh`、`fcitx5-rime`、`git`、`zsh`、`yazi`、`emacs`(31.1 pgtk)、`starship`、`sheldon`、`direnv`、`atuin`、`fzf`、`zoxide`、`mise`、`eza`、`bat`、`fd`、`rg`，外加 **emacs-config 的工具链**：`clang-tools`(clangd/clang-format/clang-tidy)、`pandoc`、`texlive`(scheme-basic + dvisvgm，合并成一棵树)、`pyright`、`mu`(1.12.13)、`isync`(mbsync)、`msmtp`，以及 **treesit 语法库**（c/cpp/python/bash/json/yaml/markdown/cmake/toml/js/ts/dockerfile，落在 `~/.nix-profile/lib/libtree-sitter-*.so`）。
 
 版本选择：除 `fcitx5-rime`（留 25.11，换频道会重编整条链）和 `sheldon`（两频道同为 0.8.5，省一次 Rust 构建）外，其余都取 **26.11** 频道，最接近 Arch 系统包。少数包 nixpkgs 略滞后于 Arch（如 `zoxide` 0.10.0 vs 0.11.0、`rg` 15.2.0 vs 16.0.0、`bat` 0.26.1 vs 0.27.0、`mise` 2026.10 vs 2026.12），需要更新的可以加 overlay 或直接用上游 flake。
 
