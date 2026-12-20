@@ -23,6 +23,26 @@ fi
 # 补全：放在 sheldon 之后，zsh-completions 的 fpath 才会被 compinit 收录
 autoload -Uz compinit && compinit -C
 
+# 目录跳转（zoxide）：补上 bash 里已有的 z / zi
+if command -v zoxide >/dev/null 2>&1; then
+  eval "$(zoxide init zsh)"
+fi
+
+# mise：按目录切换工具版本（bash 里由 Omarchy 的 init 负责，zsh 要自己接）
+if command -v mise >/dev/null 2>&1; then
+  eval "$(mise activate zsh)"
+fi
+
+# 历史前缀搜索键位（插件本身由 sheldon 加载）
+if (( $+functions[history-substring-search-up] )); then
+  bindkey '^[[A' history-substring-search-up
+  bindkey '^[[B' history-substring-search-down
+  bindkey -M emacs '^P' history-substring-search-up
+  bindkey -M emacs '^N' history-substring-search-down
+  bindkey -M vicmd 'k' history-substring-search-up
+  bindkey -M vicmd 'j' history-substring-search-down
+fi
+
 # 提示符：优先用 flake 装的 starship（~/.nix-profile/bin 在 /usr/bin 之前）
 if [ "${TERM:-}" != "dumb" ] && command -v starship >/dev/null 2>&1; then
   eval "$(starship init zsh)"

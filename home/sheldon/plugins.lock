@@ -21,6 +21,22 @@ apply = ["source"]
 [plugins.hooks]
 
 [[plugins]]
+name = "zsh-history-substring-search"
+source_dir = "/home/dok4ever/.local/share/sheldon/repos/github.com/zsh-users/zsh-history-substring-search"
+files = ["/home/dok4ever/.local/share/sheldon/repos/github.com/zsh-users/zsh-history-substring-search/zsh-history-substring-search.plugin.zsh"]
+apply = ["source"]
+
+[plugins.hooks]
+
+[[plugins]]
+name = "zsh-you-should-use"
+source_dir = "/home/dok4ever/.local/share/sheldon/repos/github.com/MichaelAquilina/zsh-you-should-use"
+files = ["/home/dok4ever/.local/share/sheldon/repos/github.com/MichaelAquilina/zsh-you-should-use/zsh-you-should-use.plugin.zsh"]
+apply = ["source"]
+
+[plugins.hooks]
+
+[[plugins]]
 name = "zsh-syntax-highlighting"
 source_dir = "/home/dok4ever/.local/share/sheldon/repos/github.com/zsh-users/zsh-syntax-highlighting"
 files = ["/home/dok4ever/.local/share/sheldon/repos/github.com/zsh-users/zsh-syntax-highlighting/zsh-syntax-highlighting.plugin.zsh"]

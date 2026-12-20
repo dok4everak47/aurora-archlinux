@@ -172,3 +172,18 @@ cd ~/nix/nixfiles && git add -A && git commit -m 'sheldon: 加 xxx 插件'
 插件源码克隆在 `~/.local/share/sheldon/repos/`（不进 git，`sheldon lock --update` 会重建）。
 
 验证：`zsh -ilc 'typeset -f _zsh_highlight >/dev/null && echo ok'`。
+
+## zsh 里的工具集成（不属于 sheldon 插件，但缺了会明显别扭）
+
+`~/.zshrc` 后半段的顺序是：**sheldon → compinit → zoxide → mise → 键位 → starship**。
+
+| 集成 | 作用 |
+| --- | --- |
+| `zoxide init zsh` | `z <关键字>` 跳目录、`zi` 交互选择（bash 里 Omarchy 已带，zsh 需自己接） |
+| `mise activate zsh` | 按目录切换工具版本；`MISE_SHELL=zsh` 可验证 |
+| `history-substring-search` 键位 | `↑`/`↓` 按已输入前缀搜历史；emacs 下 `Ctrl-P/N`，vicmd 下 `k/j` |
+| `you-should-use` | 敲完整命令时提示「你有这个别名」 |
+
+sheldon 当前插件（顺序即加载顺序）：`zsh-completions` → `zsh-autosuggestions` → `zsh-history-substring-search` → `zsh-you-should-use` → `zsh-syntax-highlighting`。
+
+**fzf-tab 没启用**：它必须在 `compinit` **之后**加载，而 sheldon 的插件全在 compinit 之前（为了 zsh-completions 的 fpath）。要上的话得单独调整顺序，`plugins.toml` 里留了模板。

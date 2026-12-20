@@ -8,12 +8,16 @@ github = "zsh-users/zsh-completions"
 [plugins.zsh-autosuggestions]
 github = "zsh-users/zsh-autosuggestions"
 
+[plugins.zsh-history-substring-search]
+github = "zsh-users/zsh-history-substring-search"
+
+[plugins.zsh-you-should-use]
+github = "MichaelAquilina/zsh-you-should-use"
+
+# 语法高亮必须最后加载
 [plugins.zsh-syntax-highlighting]
 github = "zsh-users/zsh-syntax-highlighting"
 
-# 想加的话取消注释（记得保留语法高亮在最后）
-# [plugins.zsh-history-substring-search]
-# github = "zsh-users/zsh-history-substring-search"
-#
+# fzf-tab 需要 compinit 先跑（见 README 的顺序说明），暂不启用
 # [plugins.fzf-tab]
 # github = "Aloxaf/fzf-tab"
