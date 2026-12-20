@@ -1,0 +1,41 @@
+# nixfiles
+
+dok4ever 的 Nix 环境版本库（Arch / Omarchy，**不用 NixOS、不用 home-manager**）。
+只做两件事：用 flake 固定「装了什么」，用 git 记住「改了什么」。
+
+## 结构
+
+```
+flake.nix                 输入：nixpkgs(nixos-25.11) + 两个本地 flake；输出：包 / 应用
+flake.lock                锁定的 rev 与 narHash
+nix/nix.conf              系统 /etc/nix/nix.conf 的真值（含镜像块）
+scripts/switch-nix-mirror.sh   切换镜像（幂等、带备份、自校验）
+```
+
+## 日常命令
+
+```bash
+# 构建当前声明的整套环境（dsh + fcitx5-rime）
+nix build .#default && ls result/bin
+
+# 用它替换 ~/.nix-profile 里的手装条目（先 remove 旧的，避免重复）
+nix profile remove deepseek-harness fcitx5-rime
+nix profile install path:~/nix/nixfiles
+
+# 把仓库里的 nix.conf 装到系统（需要 root，会重启 nix-daemon）
+sudo nix run .#apply-nix-conf
+
+# 换镜像（同样需要 root）
+sudo nix run .#switch-nix-mirror -- --mirror https://mirrors.tuna.tsinghua.edu.cn/nix-channels/store
+
+# 升级锁文件（dsh 自己的 nixpkgs 26.11 是独立输入，会不会跟着变取决于它的 flake）
+nix flake update
+```
+
+## 为什么这样写
+
+- **没有 home-manager**：不接管 `~/.nix-profile`，不碰 dotfiles；`nix profile install <这个 flake>` 得到一个条目，`nix profile rollback` 可回滚。
+- **`packages.default` 用 `symlinkJoin`**：把 dsh 和 fcitx5-rime 合成一个 profile 条目，`bin/`、`lib/`、`share/` 都可用（fcitx5 认 `share/fcitx5/addon` 和 `lib/fcitx5`）。
+- **两个输入版本不同是故意的**：dsh 需要它自己的 nixpkgs 26.11；`fcitx5-rime` 的 `nixpkgs.follows = "nixpkgs"` 复用 25.11。把 dsh 也 follows 成 25.11 会导致**从源码重编**，不要改。
+- **输入用绝对 `path:`**：纯求值模式下 `path:../deepseek-harness` 会被解析到 `/nix/store/deepseek-harness`（不存在）。所以写死 `/home/dok4ever/nix/...`；换机器/换目录时要一起改。
+- **`/etc/nixos` 不存在也不用建**：那是 NixOS 的东西。这里的系统配置只有 `/etc/nix/nix.conf`，已由 `nix/nix.conf` 托管。
