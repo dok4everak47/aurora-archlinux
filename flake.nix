@@ -69,6 +69,11 @@
             grep -E '^(substituters|trusted-substituters) ' /etc/nix/nix.conf || true
           '';
 
+          # 把 emacs 装成 systemd 用户服务并启动（不需要 root）
+          enable-emacs-daemon = pkgs.writeShellScriptBin "enable-emacs-daemon" ''
+            exec ${pkgs.bash}/bin/bash ${./scripts/enable-emacs-daemon.sh} "$@"
+          '';
+
           # 把 home/ 下的点文件链接到 $HOME（不需要 root）
           link-dotfiles = pkgs.writeShellScriptBin "link-dotfiles" ''
             # 用当前目录里的 home/（可变、跟着 git），不用 store 副本
@@ -104,6 +109,10 @@
         link-dotfiles = {
           type = "app";
           program = "${self.packages.${system}.link-dotfiles}/bin/link-dotfiles";
+        };
+        enable-emacs-daemon = {
+          type = "app";
+          program = "${self.packages.${system}.enable-emacs-daemon}/bin/enable-emacs-daemon";
         };
       });
     };

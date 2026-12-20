@@ -204,13 +204,14 @@ flake 提供的：`dsh`、`fcitx5-rime`、`git`、`zsh`、`yazi`、`emacs`(31.1 
 
 `pkgsDsh.emacs-pgtk` 31.1（Wayland 原生，Hyprland 下比 gtk3 版更合适）。`emacs` / `emacsclient` 都在 `~/.nix-profile/bin`，`~/.nix-profile/share/applications/emacs.desktop` 让它出现在应用启动器里。
 
-想让它常驻（启动快、`emacsclient -c` 秒开）：
+**守护进程已启用**（2026-12-20）：`emacs.service` 被 enable 到 `default.target`，登录即启动，开机自启；实测常驻内存约 36 MB。
 
 ```bash
-mkdir -p ~/.config/systemd/user
-ln -sf ~/.nix-profile/share/systemd/user/emacs.service ~/.config/systemd/user/emacs.service
-systemctl --user daemon-reload
-systemctl --user enable --now emacs
+nix run .#enable-emacs-daemon      # 幂等：链接单元 → daemon-reload → enable --now
+systemctl --user status emacs      # 看状态
+systemctl --user disable --now emacs   # 不想要了
 ```
 
-之后 `emacsclient -c -a emacs 文件` 即可；`-a emacs` 表示守护进程没起时自动拉起一个。
+用的时候：`emacsclient -c -a emacs 文件`（`-a emacs` 表示守护进程没起时自动拉起）。改完 `init.el` 用 `M-x restart-emacs` 或 `systemctl --user restart emacs` 生效。
+
+注意：单元文件是指向 `~/.nix-profile/share/systemd/user/emacs.service` 的符号链接，`nix profile upgrade` 换了 emacs 版本后要 `systemctl --user daemon-reload` 一次。
