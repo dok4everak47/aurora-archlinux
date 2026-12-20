@@ -43,6 +43,8 @@
               pkgsDsh.bat
               pkgsDsh.fd
               pkgsDsh.ripgrep
+              # Wayland 原生（Hyprland 下比 gtk3 版更合适）
+              pkgsDsh.emacs-pgtk
             ];
           };
 

@@ -195,7 +195,22 @@ sheldon 当前插件（顺序即加载顺序）：`zsh-completions` → `zsh-aut
 
 **所有命令行工具都来自 flake，不用 pacman / yay。** `~/.nix-profile/bin` 在 `PATH` 里先于 `/usr/bin`，同名系统包即使还在也不受影响。
 
-flake 提供的：`dsh`、`fcitx5-rime`、`git`、`zsh`、`yazi`、`starship`、`sheldon`、`direnv`、`atuin`、`fzf`、`zoxide`、`mise`、`eza`、`bat`、`fd`、`rg`。
+flake 提供的：`dsh`、`fcitx5-rime`、`git`、`zsh`、`yazi`、`emacs`(31.1 pgtk)、`starship`、`sheldon`、`direnv`、`atuin`、`fzf`、`zoxide`、`mise`、`eza`、`bat`、`fd`、`rg`。
 
 版本选择：除 `fcitx5-rime`（留 25.11，换频道会重编整条链）和 `sheldon`（两频道同为 0.8.5，省一次 Rust 构建）外，其余都取 **26.11** 频道，最接近 Arch 系统包。少数包 nixpkgs 略滞后于 Arch（如 `zoxide` 0.10.0 vs 0.11.0、`rg` 15.2.0 vs 16.0.0、`bat` 0.26.1 vs 0.27.0、`mise` 2026.10 vs 2026.12），需要更新的可以加 overlay 或直接用上游 flake。
 
+
+## Emacs
+
+`pkgsDsh.emacs-pgtk` 31.1（Wayland 原生，Hyprland 下比 gtk3 版更合适）。`emacs` / `emacsclient` 都在 `~/.nix-profile/bin`，`~/.nix-profile/share/applications/emacs.desktop` 让它出现在应用启动器里。
+
+想让它常驻（启动快、`emacsclient -c` 秒开）：
+
+```bash
+mkdir -p ~/.config/systemd/user
+ln -sf ~/.nix-profile/share/systemd/user/emacs.service ~/.config/systemd/user/emacs.service
+systemctl --user daemon-reload
+systemctl --user enable --now emacs
+```
+
+之后 `emacsclient -c -a emacs 文件` 即可；`-a emacs` 表示守护进程没起时自动拉起一个。
