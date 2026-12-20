@@ -37,17 +37,17 @@ apply = ["source"]
 [plugins.hooks]
 
 [[plugins]]
-name = "zsh-syntax-highlighting"
-source_dir = "/home/dok4ever/.local/share/sheldon/repos/github.com/zsh-users/zsh-syntax-highlighting"
-files = ["/home/dok4ever/.local/share/sheldon/repos/github.com/zsh-users/zsh-syntax-highlighting/zsh-syntax-highlighting.plugin.zsh"]
+name = "fzf-tab"
+source_dir = "/home/dok4ever/.local/share/sheldon/repos/github.com/Aloxaf/fzf-tab"
+files = ["/home/dok4ever/.local/share/sheldon/repos/github.com/Aloxaf/fzf-tab/fzf-tab.plugin.zsh"]
 apply = ["source"]
 
 [plugins.hooks]
 
 [[plugins]]
-name = "fzf-tab"
-source_dir = "/home/dok4ever/.local/share/sheldon/repos/github.com/Aloxaf/fzf-tab"
-files = ["/home/dok4ever/.local/share/sheldon/repos/github.com/Aloxaf/fzf-tab/fzf-tab.plugin.zsh"]
+name = "zsh-syntax-highlighting"
+source_dir = "/home/dok4ever/.local/share/sheldon/repos/github.com/zsh-users/zsh-syntax-highlighting"
+files = ["/home/dok4ever/.local/share/sheldon/repos/github.com/zsh-users/zsh-syntax-highlighting/zsh-syntax-highlighting.plugin.zsh"]
 apply = ["source"]
 
 [plugins.hooks]

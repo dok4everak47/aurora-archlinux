@@ -63,8 +63,12 @@ nix profile list              # 确认条目
 改完配置后重新应用：
 
 ```bash
-nix profile install path:~/nix/nixfiles   # 重建并替换同名条目
+nix profile upgrade nixfiles              # 重建并替换同名条目
 ```
+
+`nix profile install` 对已存在的条目只会报 `'nixfiles' is already added` 然后什么都不做，
+要更新得用 `upgrade`（2026-12 实测）。另外 `path:~/nix/nixfiles` 里的 `~` 不会被展开，
+要写 `path:$HOME/nix/nixfiles` 或绝对路径。
 
 注意 flake 在 git 仓库里时，**未提交的改动不会进入构建**（`nix build` 只看已跟踪文件），所以改完先 commit 再 install/switch。
 
@@ -154,6 +158,33 @@ nix run .#link-dotfiles          # 加 -- --dry-run 预览
 
 `~/.zshrc` 里对 `TERM=dumb` 做了保护：那种终端下回退到内置提示符，避免 starship 刷 `[ERROR] Under a 'dumb' terminal`。
 
+## 补全
+
+zsh 来自 flake，编译进二进制的 `fpath` 只有它自己的 functions 目录，**不含** Arch 的
+`/usr/share/zsh/site-functions`（pacman/yay/systemctl/docker/podman/uv/tldr 都在这儿），
+也不含 `~/.nix-profile/share/zsh/site-functions`（mise/atuin/starship/bat/fd…）。
+所以 `~/.zshrc` 在 `compinit` 之前手动补了四条：
+
+| 路径 | 提供什么 |
+| --- | --- |
+| `~/.nix-profile/share/zsh/site-functions` | flake 装的工具自带补全 |
+| `/usr/share/zsh/site-functions` | Arch 包（pacman/systemd/docker/podman/uv/tldr…） |
+| `$(dirname $(dirname $(command -v nix)))/share/zsh/site-functions` | `nix` 本体（在 store 里，不在 profile） |
+| `~/.local/share/sheldon/repos/.../zsh-completions/src` | sheldon 的 zsh-completions 仓库 |
+
+补上后 `_comps` 从 1724 → 2205。在这之上再加两层：
+
+- **fzf-tab**：Tab 不再刷老式列表，而是弹 fzf 菜单（按分组显示、模糊过滤、`<`/`>` 切组，
+  `cd` 用 eza 预览、普通文件用 bat 预览）。它要求 `compinit` 先跑，所以 `.zshrc` 里
+  compinit 排在 sheldon 之前，zsh-completions 的 fpath 由上面第四条手动补。
+- **carapace**：zsh 没有补全的命令（kubectl/helm/gh/cargo/rustup/bun/terraform/aws…）由它兜底。
+  它的 zsh 桥会把几百个命令全 `compdef` 一遍，所以 `.zshrc` 先快照 `_comps`、源完再还原，
+  保证 `_git`/`_pacman`/`_systemctl` 这些更强的实现不被盖掉。`_comps` 因此到 2882，
+  启动多约 15ms（整机仍在 100ms 内）。
+
+一个坑：`fzf --zsh` 会把 `^I` 绑成 `fzf-completion`，把 fzf-tab 顶掉。`.zshrc` 里
+source 完 fzf 之后又显式 `bindkey '^I' fzf-tab-complete` 抢了回来。
+
 ## zsh 插件（sheldon）
 
 - 二进制：`pkgs.sheldon` 0.8.5（flake 里），`~/.nix-profile/bin/sheldon`
@@ -177,7 +208,7 @@ cd ~/nix/nixfiles && git add -A && git commit -m 'sheldon: 加 xxx 插件'
 
 ## zsh 里的工具集成（不属于 sheldon 插件，但缺了会明显别扭）
 
-`~/.zshrc` 后半段的顺序是：**sheldon → compinit → zoxide → mise → 键位 → starship**。
+`~/.zshrc` 后半段的顺序是：**compinit → sheldon（fzf-tab/高亮）→ carapace → zoxide → mise → 键位 → starship**。
 
 | 集成 | 作用 |
 | --- | --- |
@@ -188,16 +219,21 @@ cd ~/nix/nixfiles && git add -A && git commit -m 'sheldon: 加 xxx 插件'
 | `direnv hook zsh` | 进入目录自动加载 `.envrc`（配合 `direnv allow`） |
 | `atuin init zsh` | 历史数据库，`Ctrl-R` 变成 atuin 搜索（`↑` 仍是 substring search） |
 | `fzf --zsh` | `^T` 用 fd 选文件并带 bat 预览、`Alt-C` 跳目录；`^R` 显式重绑回 atuin |
+| `fzf-tab` | Tab 弹 fzf 菜单（分组、模糊、预览），并把 `^I` 从 fzf 的 `fzf-completion` 抢回来 |
+| `carapace` | 给 zsh 没有补全的命令兜底（kubectl/helm/gh/cargo…），不覆盖已有的补全 |
 
-sheldon 当前插件（顺序即加载顺序）：`zsh-completions` → `zsh-autosuggestions` → `zsh-history-substring-search` → `zsh-you-should-use` → `zsh-syntax-highlighting`。
+sheldon 当前插件（顺序即加载顺序）：`zsh-completions` → `zsh-autosuggestions` → `zsh-history-substring-search` → `zsh-you-should-use` → `fzf-tab` → `zsh-syntax-highlighting`。
 
-**fzf-tab 没启用**：它必须在 `compinit` **之后**加载，而 sheldon 的插件全在 compinit 之前（为了 zsh-completions 的 fpath）。要上的话得单独调整顺序，`plugins.toml` 里留了模板。
+**顺序是关键**：`fzf-tab` 必须在 `compinit` 之后加载，所以 `~/.zshrc` 先手动把 zsh-completions
+的 `src` 和几处 site-functions 补进 `fpath`，再 `compinit`，最后才 `sheldon source`；
+`zsh-syntax-highlighting` 仍是最后一个。想临时关掉 fzf-tab：注释掉 `plugins.toml` 里那一节
+再 `sheldon lock`（`^I` 会退回 fzf 的 `fzf-completion`）。
 
 ## 安装原则
 
 **所有命令行工具都来自 flake，不用 pacman / yay。** `~/.nix-profile/bin` 在 `PATH` 里先于 `/usr/bin`，同名系统包即使还在也不受影响。
 
-flake 提供的：`dsh`、`fcitx5-rime`、`git`、`zsh`、`yazi`、`emacs`(31.1 pgtk)、`starship`、`sheldon`、`direnv`、`atuin`、`fzf`、`zoxide`、`mise`、`eza`、`bat`、`fd`、`rg`，外加 **emacs-config 的工具链**：`clang-tools`(clangd/clang-format/clang-tidy)、`pandoc`、`texlive`(scheme-basic + dvisvgm，合并成一棵树)、`pyright`、`mu`(1.12.13)、`isync`(mbsync)、`msmtp`，以及 **treesit 语法库**（c/cpp/python/bash/json/yaml/markdown/cmake/toml/js/ts/dockerfile，落在 `~/.nix-profile/lib/libtree-sitter-*.so`）。
+flake 提供的：`dsh`、`fcitx5-rime`、`git`、`zsh`、`yazi`、`emacs`(31.1 pgtk)、`starship`、`sheldon`、`direnv`、`atuin`、`fzf`、`carapace`、`zoxide`、`mise`、`eza`、`bat`、`fd`、`rg`，外加 **emacs-config 的工具链**：`clang-tools`(clangd/clang-format/clang-tidy)、`pandoc`、`texlive`(scheme-basic + dvisvgm，合并成一棵树)、`pyright`、`mu`(1.12.13)、`isync`(mbsync)、`msmtp`，以及 **treesit 语法库**（c/cpp/python/bash/json/yaml/markdown/cmake/toml/js/ts/dockerfile，落在 `~/.nix-profile/lib/libtree-sitter-*.so`）。
 
 版本选择：除 `fcitx5-rime`（留 25.11，换频道会重编整条链）和 `sheldon`（两频道同为 0.8.5，省一次 Rust 构建）外，其余都取 **26.11** 频道，最接近 Arch 系统包。少数包 nixpkgs 略滞后于 Arch（如 `zoxide` 0.10.0 vs 0.11.0、`rg` 15.2.0 vs 16.0.0、`bat` 0.26.1 vs 0.27.0、`mise` 2026.10 vs 2026.12），需要更新的可以加 overlay 或直接用上游 flake。
 

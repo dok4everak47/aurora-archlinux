@@ -14,10 +14,10 @@ github = "zsh-users/zsh-history-substring-search"
 [plugins.zsh-you-should-use]
 github = "MichaelAquilina/zsh-you-should-use"
 
+# fuzzy 补全菜单：compinit 已在 sheldon 之前跑过
+[plugins.fzf-tab]
+github = "Aloxaf/fzf-tab"
+
 # 语法高亮必须最后加载
 [plugins.zsh-syntax-highlighting]
 github = "zsh-users/zsh-syntax-highlighting"
-
-# fuzzy 补全菜单：需 compinit 先跑，因此 .zshrc 里 compinit 在 sheldon 之前
-[plugins.fzf-tab]
-github = "Aloxaf/fzf-tab"
