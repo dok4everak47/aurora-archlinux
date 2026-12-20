@@ -23,7 +23,11 @@ done
 
 SHELLS_FILE="${SHELLS_FILE:-/etc/shells}"
 
+# 非 root 且需要真正执行时，自动用 sudo 重新执行自己（指纹/密码认证在终端里完成）
 if [ "$DRY_RUN" -eq 0 ] && [ "$(id -u)" -ne 0 ]; then
+  if command -v sudo >/dev/null 2>&1; then
+    exec sudo -- bash "$0" "$@"
+  fi
   printf '需要 root：sudo bash %s\n' "$0" >&2
   exit 1
 fi
