@@ -3,6 +3,8 @@
 dok4ever 的 Nix 环境版本库（Arch / Omarchy，**不用 NixOS、不用 home-manager**）。
 只做两件事：用 flake 固定「装了什么」，用 git 记住「改了什么」。
 
+> 目录叫 `~/nix/nixfiles`，远端仓库叫 [aurora-archlinux](https://github.com/dok4everak47/aurora-archlinux)（`git@github.com:dok4everak47/aurora-archlinux.git`，分支 `master`）——仓库名跟的是这台机器的名字，不是目录名。
+
 ## 结构
 
 ```
