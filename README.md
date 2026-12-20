@@ -195,7 +195,7 @@ sheldon 当前插件（顺序即加载顺序）：`zsh-completions` → `zsh-aut
 
 **所有命令行工具都来自 flake，不用 pacman / yay。** `~/.nix-profile/bin` 在 `PATH` 里先于 `/usr/bin`，同名系统包即使还在也不受影响。
 
-flake 提供的：`dsh`、`fcitx5-rime`、`git`、`zsh`、`yazi`、`emacs`(31.1 pgtk)、`starship`、`sheldon`、`direnv`、`atuin`、`fzf`、`zoxide`、`mise`、`eza`、`bat`、`fd`、`rg`。
+flake 提供的：`dsh`、`fcitx5-rime`、`git`、`zsh`、`yazi`、`emacs`(31.1 pgtk)、`starship`、`sheldon`、`direnv`、`atuin`、`fzf`、`zoxide`、`mise`、`eza`、`bat`、`fd`、`rg`，外加 **emacs-config 的工具链**：`clang-tools`(clangd/clang-format/clang-tidy)、`pandoc`、`texlive`(scheme-basic + dvisvgm，合并成一棵树)、`pyright`、`mu`(1.12.13)、`isync`(mbsync)、`msmtp`。
 
 版本选择：除 `fcitx5-rime`（留 25.11，换频道会重编整条链）和 `sheldon`（两频道同为 0.8.5，省一次 Rust 构建）外，其余都取 **26.11** 频道，最接近 Arch 系统包。少数包 nixpkgs 略滞后于 Arch（如 `zoxide` 0.10.0 vs 0.11.0、`rg` 15.2.0 vs 16.0.0、`bat` 0.26.1 vs 0.27.0、`mise` 2026.10 vs 2026.12），需要更新的可以加 overlay 或直接用上游 flake。
 
@@ -213,5 +213,14 @@ systemctl --user disable --now emacs   # 不想要了
 ```
 
 用的时候：`emacsclient -c -a emacs 文件`（`-a emacs` 表示守护进程没起时自动拉起）。改完 `init.el` 用 `M-x restart-emacs` 或 `systemctl --user restart emacs` 生效。
+
+配置目录是 `~/.config/emacs`（emacs-config 仓库），但 **Emacs 只要看到 `~/.emacs.d` 存在就优先用它**（31.1 实测：两个都在时 `user-emacs-directory` 是 `~/.emacs.d`）。所以：`~/.emacs.d` 别留，脚本还会写一份 drop-in 把 daemon 的 `--init-directory` 钉死：
+
+```bash
+cat ~/.config/systemd/user/emacs.service.d/10-init-directory.conf
+# [Service]
+# ExecStart=
+# ExecStart=%h/.nix-profile/bin/emacs --init-directory=%h/.config/emacs --fg-daemon
+```
 
 注意：单元文件是指向 `~/.nix-profile/share/systemd/user/emacs.service` 的符号链接，`nix profile upgrade` 换了 emacs 版本后要 `systemctl --user daemon-reload` 一次。

@@ -45,6 +45,27 @@
               pkgsDsh.ripgrep
               # Wayland 原生（Hyprland 下比 gtk3 版更合适）
               pkgsDsh.emacs-pgtk
+
+              # --- emacs-config 用到的工具链（原 macOS 系统包 / Homebrew 的位置）---
+              # C 与 ARM64 汇编：clangd 喂 eglot，clang-format 给保存即格式化
+              pkgsDsh.clang-tools
+              # Markdown 公式预览：pandoc 出 AST，latex 出 dvi，dvisvgm 转 SVG。
+              # 必须用 texlive.combine 把两者并成一棵树：单独装 texlive.bin.dvisvgm
+              # 是另一个 closure，找不到 texmf.cnf / tex.pro，跑起来直接报
+              # "PostScript error: undefined in TeXDict"（踩过）。scheme-basic 带
+              # article/amsmath/amssymb/color，够 md-math.py 那份 preamble。
+              pkgsDsh.pandoc
+              (pkgsDsh.texlive.combine {
+                inherit (pkgsDsh.texlive) scheme-basic dvisvgm;
+              })
+              # Python 的 LSP（init.el 里写的是 pyright-langserver）
+              pkgsDsh.pyright
+              # 邮箱：mu 给 mu4e 读，mbsync(isync) 同步 Maildir，msmtp 留作 SMTP 兜底
+              # mu 钉在 25.11（1.12.13）：仓库里 vendor 的 mu4e elisp 就是 1.12.13，
+              # 26.11 的 mu 已经 1.14.4，版本对不上 mu4e 会拒绝启动
+              pkgs.mu
+              pkgsDsh.isync
+              pkgsDsh.msmtp
             ];
           };
 
