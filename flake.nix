@@ -20,12 +20,15 @@
           pkgs = nixpkgs.legacyPackages.${system};
           pkgsDsh = nixpkgs-dsh.legacyPackages.${system};
         in {
-          # 一次装齐：dsh（26.11）+ fcitx5-rime（25.11）
+          # 一次装齐：dsh（26.11）+ fcitx5-rime（25.11）+ 日常工具
           default = pkgs.symlinkJoin {
             name = "dok4ever-env";
             paths = [
               pkgsDsh.deepseek-harness
               pkgs.fcitx5-rime
+              pkgs.git
+              pkgs.zsh
+              pkgs.yazi
             ];
           };
 
@@ -50,6 +53,25 @@
             grep -E '^(substituters|trusted-substituters) ' /etc/nix/nix.conf || true
           '';
 
+          # 把 flake 装的 zsh 设为默认登录 shell（需要 root；会自动补 /etc/shells）
+          set-default-shell = pkgs.writeShellScriptBin "set-default-shell" ''
+            set -eu
+            if [ "$(id -u)" -ne 0 ]; then
+              printf '需要 root：sudo %s\n' "$0" >&2
+              exit 1
+            fi
+            user="''${SUDO_USER:-$USER}"
+            home="$(getent passwd "$user" | cut -d: -f6)"
+            shell="$home/.nix-profile/bin/zsh"
+            if [ ! -x "$shell" ]; then
+              printf '找不到 %s；先执行 nix profile upgrade nixfiles\n' "$shell" >&2
+              exit 1
+            fi
+            grep -qxF "$shell" /etc/shells || printf '%s\n' "$shell" >> /etc/shells
+            chsh -s "$shell" "$user"
+            printf '默认 shell 已设为 %s\n' "$shell"
+          '';
+
           # 仓库内脚本的 store 版本，方便 `nix run`
           switch-nix-mirror = pkgs.writeShellScriptBin "switch-nix-mirror" ''
             exec ${pkgs.bash}/bin/bash ${./scripts/switch-nix-mirror.sh} "$@"
@@ -64,6 +86,10 @@
         apply-nix-conf = {
           type = "app";
           program = "${self.packages.${system}.apply-nix-conf}/bin/apply-nix-conf";
+        };
+        set-default-shell = {
+          type = "app";
+          program = "${self.packages.${system}.set-default-shell}/bin/set-default-shell";
         };
       });
     };
