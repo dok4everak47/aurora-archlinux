@@ -105,3 +105,24 @@ rm -rf ~/nix/deepseek-harness ~/nix/fcitx5-rime   # 只丢掉两个壳 flake 的
 ```
 
 注意：`github:` 形式的 nixpkgs 输入在本机可能撞 GitHub API 限流（HTTP 403），所以 dsh 那条用 tarball URL。
+
+## 工具与默认 shell（2026-12-20）
+
+`packages.default` 现在包含：`dsh`、`fcitx5-rime`、`git`、`zsh`、`yazi`。
+
+- **git**：`~/.nix-profile/bin` 在 `PATH` 里位于 `/usr/bin` 之前，所以 `git` 默认就是 flake 装的版本（`type -a git` 可以看到两条，第二条是系统的）。`sudo git` 仍用 `/usr/bin/git`，这是正常的。
+- **zsh**：配置在 `~/.zshenv`（所有 zsh 都读，负责把 Omarchy 环境和 Nix profile 补进 `PATH`）和 `~/.zshrc`（补全、历史、别名、`y` 包装函数）。
+- **默认登录 shell** 需要 root（`chsh` + `/etc/shells`），在终端里执行一次：
+
+  ```bash
+  sudo nix run path:/home/dok4ever/nix/nixfiles#set-default-shell
+  ```
+
+  它会：把 `/home/dok4ever/.nix-profile/bin/zsh` 追加进 `/etc/shells`（已存在则跳过）→ `chsh -s` 该路径。验证：
+
+  ```bash
+  getent passwd dok4ever | cut -d: -f7      # 应输出 /home/dok4ever/.nix-profile/bin/zsh
+  zsh -l -c 'command -v git zsh yazi'       # 三个都应指向 ~/.nix-profile/bin
+  ```
+
+  想改回：`chsh -s /bin/bash`。
