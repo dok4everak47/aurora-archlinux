@@ -115,10 +115,12 @@ rm -rf ~/nix/deepseek-harness ~/nix/fcitx5-rime   # 只丢掉两个壳 flake 的
 - **默认登录 shell** 需要 root（`chsh` + `/etc/shells`），在终端里执行一次：
 
   ```bash
-  sudo nix run path:/home/dok4ever/nix/nixfiles#set-default-shell
+  sudo bash /home/dok4ever/nix/nixfiles/scripts/set-default-shell.sh
   ```
 
-  它会：把 `/home/dok4ever/.nix-profile/bin/zsh` 追加进 `/etc/shells`（已存在则跳过）→ `chsh -s` 该路径。验证：
+  **不要用 `sudo nix run ...`**：`sudo` 会重置 `PATH`（`secure_path` 里没有 `/nix`），会报 `sudo: nix: command not found`；即使写全路径，root 的 `/etc/nix/nix.conf` 也没开 `experimental-features`。所以这一步做成纯 bash 脚本。
+
+  它会：把 `/home/dok4ever/.nix-profile/bin/zsh` 追加进 `/etc/shells`（已存在则跳过）→ `chsh -s` 该路径。先预览：`bash scripts/set-default-shell.sh --dry-run`（不需要 root）。验证：
 
   ```bash
   getent passwd dok4ever | cut -d: -f7      # 应输出 /home/dok4ever/.nix-profile/bin/zsh
