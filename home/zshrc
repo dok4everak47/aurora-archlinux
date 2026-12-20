@@ -20,6 +20,18 @@ if command -v sheldon >/dev/null 2>&1; then
   eval "$(sheldon source)"
 fi
 
+# 补全扫描路径：compinit 只认 $fpath，而 zsh 默认不含下面两处。
+# 少了它们，pacman/yay/systemctl/docker/podman/uv/tldr 这类 Arch 包的补全、
+# 以及 Nix profile 里安装的补全（mise/atuin/starship/bat/fd…）都不会加载。
+fpath+=(
+  "$HOME/.nix-profile/share/zsh/site-functions"
+  /usr/share/zsh/site-functions
+)
+# nix 本体装在 store 里而非 profile，它的补全在自身输出目录下
+if (( $+commands[nix] )); then
+  fpath+=("${commands[nix]:h:h}/share/zsh/site-functions")
+fi
+
 # 补全：放在 sheldon 之后，zsh-completions 的 fpath 才会被 compinit 收录
 autoload -Uz compinit && compinit -C
 
