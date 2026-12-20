@@ -2,9 +2,6 @@
 # 注意：Omarchy 的 ~/.bashrc 里那套 bash 别名/函数在 zsh 下不加载，
 #       需要的话在这里按 zsh 语法自己写。
 
-# 补全
-autoload -Uz compinit && compinit -C
-
 # 历史
 HISTFILE="${XDG_STATE_HOME:-$HOME/.local/state}/zsh/history"
 mkdir -p "${HISTFILE:h}"
@@ -18,10 +15,13 @@ alias ls='ls --color=auto'
 alias ll='ls -lh'
 alias la='ls -lah'
 
-# zsh 插件（sheldon）：必须在提示符初始化之前
+# zsh 插件（sheldon）：必须在补全和提示符之前
 if command -v sheldon >/dev/null 2>&1; then
   eval "$(sheldon source)"
 fi
+
+# 补全：放在 sheldon 之后，zsh-completions 的 fpath 才会被 compinit 收录
+autoload -Uz compinit && compinit -C
 
 # 提示符：优先用 flake 装的 starship（~/.nix-profile/bin 在 /usr/bin 之前）
 if [ "${TERM:-}" != "dumb" ] && command -v starship >/dev/null 2>&1; then
