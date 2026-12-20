@@ -43,6 +43,16 @@ if (( $+functions[history-substring-search-up] )); then
   bindkey -M vicmd 'j' history-substring-search-down
 fi
 
+# direnv：进入目录自动加载 .envrc
+if command -v direnv >/dev/null 2>&1; then
+  eval "$(direnv hook zsh)"
+fi
+
+# atuin：历史数据库（Ctrl-R 搜索）
+if command -v atuin >/dev/null 2>&1; then
+  eval "$(atuin init zsh)"
+fi
+
 # 提示符：优先用 flake 装的 starship（~/.nix-profile/bin 在 /usr/bin 之前）
 if [ "${TERM:-}" != "dumb" ] && command -v starship >/dev/null 2>&1; then
   eval "$(starship init zsh)"

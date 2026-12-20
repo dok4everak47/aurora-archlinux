@@ -183,7 +183,15 @@ cd ~/nix/nixfiles && git add -A && git commit -m 'sheldon: 加 xxx 插件'
 | `mise activate zsh` | 按目录切换工具版本；`MISE_SHELL=zsh` 可验证 |
 | `history-substring-search` 键位 | `↑`/`↓` 按已输入前缀搜历史；emacs 下 `Ctrl-P/N`，vicmd 下 `k/j` |
 | `you-should-use` | 敲完整命令时提示「你有这个别名」 |
+| `direnv hook zsh` | 进入目录自动加载 `.envrc`（配合 `direnv allow`） |
+| `atuin init zsh` | 历史数据库，`Ctrl-R` 变成 atuin 搜索（`↑` 仍是 substring search） |
 
 sheldon 当前插件（顺序即加载顺序）：`zsh-completions` → `zsh-autosuggestions` → `zsh-history-substring-search` → `zsh-you-should-use` → `zsh-syntax-highlighting`。
 
 **fzf-tab 没启用**：它必须在 `compinit` **之后**加载，而 sheldon 的插件全在 compinit 之前（为了 zsh-completions 的 fpath）。要上的话得单独调整顺序，`plugins.toml` 里留了模板。
+
+## 安装原则
+
+**新东西一律走 flake（`nix profile upgrade nixfiles`），不用 pacman / yay。** 目前 flake 提供的命令行工具：`git`、`zsh`、`yazi`、`starship`、`sheldon`、`direnv`、`atuin`、`dsh`。
+
+仍然来自系统包（`/usr/bin`）的：`fzf`、`zoxide`、`mise`、`eza`、`bat`、`fd`、`rg` —— 它们被 zsh 的 hook 调用（zoxide/mise）、或被 sheldon 插件/别名依赖。要一并搬进 flake 也可以，PATH 上 `~/.nix-profile/bin` 优先，加进去就自动接管。

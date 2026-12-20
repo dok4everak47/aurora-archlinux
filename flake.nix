@@ -31,6 +31,8 @@
               pkgs.yazi
               pkgsDsh.starship
               pkgs.sheldon
+              pkgs.direnv
+              pkgs.atuin
             ];
           };
 
