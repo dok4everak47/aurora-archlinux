@@ -37,6 +37,8 @@
               pkgsDsh.direnv
               pkgsDsh.atuin
               pkgsDsh.fzf
+              # 补全兜底：zsh 没有补全的命令（kubectl/gh/cargo…）交给 carapace
+              pkgsDsh.carapace
               pkgsDsh.zoxide
               pkgsDsh.mise
               pkgsDsh.eza

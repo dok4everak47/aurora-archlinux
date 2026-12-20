@@ -44,6 +44,14 @@ apply = ["source"]
 
 [plugins.hooks]
 
+[[plugins]]
+name = "fzf-tab"
+source_dir = "/home/dok4ever/.local/share/sheldon/repos/github.com/Aloxaf/fzf-tab"
+files = ["/home/dok4ever/.local/share/sheldon/repos/github.com/Aloxaf/fzf-tab/fzf-tab.plugin.zsh"]
+apply = ["source"]
+
+[plugins.hooks]
+
 [templates]
 PATH = 'export PATH="{{ dir }}:$PATH"'
 path = 'path=( "{{ dir }}" $path )'

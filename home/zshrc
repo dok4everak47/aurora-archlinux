@@ -15,11 +15,6 @@ alias ls='ls --color=auto'
 alias ll='ls -lh'
 alias la='ls -lah'
 
-# zsh 插件（sheldon）：必须在补全和提示符之前
-if command -v sheldon >/dev/null 2>&1; then
-  eval "$(sheldon source)"
-fi
-
 # 补全扫描路径：compinit 只认 $fpath，而 zsh 默认不含下面两处。
 # 少了它们，pacman/yay/systemctl/docker/podman/uv/tldr 这类 Arch 包的补全、
 # 以及 Nix profile 里安装的补全（mise/atuin/starship/bat/fd…）都不会加载。
@@ -31,9 +26,40 @@ fpath+=(
 if (( $+commands[nix] )); then
   fpath+=("${commands[nix]:h:h}/share/zsh/site-functions")
 fi
+# zsh-completions 由 sheldon 克隆到数据目录；先手动补进 fpath，
+# 这样 compinit 能排在 sheldon 之前（fzf-tab 要求 compinit 先跑）
+fpath+=("${XDG_DATA_HOME:-$HOME/.local/share}/sheldon/repos/github.com/zsh-users/zsh-completions/src")
 
-# 补全：放在 sheldon 之后，zsh-completions 的 fpath 才会被 compinit 收录
+# 补全要排在插件之前：fzf-tab 必须挂在 compinit 之后
 autoload -Uz compinit && compinit -C
+
+# zsh 插件（sheldon）：fzf-tab 依赖 compinit；语法高亮仍须最后
+if command -v sheldon >/dev/null 2>&1; then
+  eval "$(sheldon source)"
+fi
+
+# fzf-tab：Tab 弹出 fzf 列表（分组、模糊、预览）
+zstyle ':completion:*:git-checkout:*' sort false
+zstyle ':completion:*:descriptions' format '[%d]'
+zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
+zstyle ':completion:*' menu no
+zstyle ':fzf-tab:*' switch-group '<' '>'
+zstyle ':fzf-tab:*' fzf-flags --height=60% --border --bind=tab:accept
+zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always $realpath'
+zstyle ':fzf-tab:complete:*:*' fzf-preview '[[ -f $realpath ]] && bat --style=numbers --color=always --line-range=:100 -- $realpath 2>/dev/null'
+
+# carapace：给 zsh 自己没有补全的命令兜底（kubectl/helm/gh/cargo/bun/terraform…）。
+# 它的 zsh 桥会给几百个命令都 compdef，所以先记下已有的，源完再还原，
+# 免得把 _git/_pacman/_systemctl 这些更完整的实现盖掉。
+if command -v carapace >/dev/null 2>&1; then
+  typeset -A _carapace_orig
+  _carapace_orig=("${(@kv)_comps}")
+  source <(carapace _carapace zsh)
+  for _c in "${(@k)_carapace_orig}"; do
+    _comps[$_c]="${_carapace_orig[$_c]}"
+  done
+  unset _c _carapace_orig
+fi
 
 # 目录跳转（zoxide）：补上 bash 里已有的 z / zi
 if command -v zoxide >/dev/null 2>&1; then
@@ -73,6 +99,11 @@ if command -v fzf >/dev/null 2>&1; then
   fi
   export FZF_CTRL_T_OPTS='--preview "bat --style=numbers --color=always --line-range=:200 {} 2>/dev/null"'
   source <(fzf --zsh)
+  # fzf 的 zsh 集成会把 Tab 绑成 fzf-completion（只在 ** 触发），
+  # 这里夺回来交给 fzf-tab，否则 Tab 等于没有补全菜单
+  if (( $+functions[fzf-tab-complete] )); then
+    bindkey '^I' fzf-tab-complete
+  fi
   if command -v atuin >/dev/null 2>&1; then
     bindkey '^R' atuin-search
   fi

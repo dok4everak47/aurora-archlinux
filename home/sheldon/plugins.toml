@@ -18,6 +18,6 @@ github = "MichaelAquilina/zsh-you-should-use"
 [plugins.zsh-syntax-highlighting]
 github = "zsh-users/zsh-syntax-highlighting"
 
-# fzf-tab 需要 compinit 先跑（见 README 的顺序说明），暂不启用
-# [plugins.fzf-tab]
-# github = "Aloxaf/fzf-tab"
+# fuzzy 补全菜单：需 compinit 先跑，因此 .zshrc 里 compinit 在 sheldon 之前
+[plugins.fzf-tab]
+github = "Aloxaf/fzf-tab"
