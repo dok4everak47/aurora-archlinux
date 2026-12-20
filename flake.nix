@@ -25,14 +25,24 @@
             name = "dok4ever-env";
             paths = [
               pkgsDsh.deepseek-harness
+              # fcitx5-rime 留在 25.11：换 26.11 会从源码重编整条链
               pkgs.fcitx5-rime
-              pkgs.git
-              pkgs.zsh
-              pkgs.yazi
-              pkgsDsh.starship
+              # sheldon 两个频道同为 0.8.5，留 25.11 省一次 Rust 构建
               pkgs.sheldon
-              pkgs.direnv
-              pkgs.atuin
+              # 其余工具统一用 26.11，版本最接近 Arch 系统包
+              pkgsDsh.git
+              pkgsDsh.zsh
+              pkgsDsh.yazi
+              pkgsDsh.starship
+              pkgsDsh.direnv
+              pkgsDsh.atuin
+              pkgsDsh.fzf
+              pkgsDsh.zoxide
+              pkgsDsh.mise
+              pkgsDsh.eza
+              pkgsDsh.bat
+              pkgsDsh.fd
+              pkgsDsh.ripgrep
             ];
           };
 
