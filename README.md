@@ -161,7 +161,7 @@ nix run .#link-dotfiles          # 加 -- --dry-run 预览
 include ~/.local/state/omarchy/current/theme/kitty.conf   # Omarchy 主题（只管颜色）
 font_family OpenMono Nerd
 font_size 18.0
-map kitty_mod+t new_tab_with_cwd --allow-fallback=shifted,ascii
+map --allow-fallback=shifted,ascii kitty_mod+t new_tab_with_cwd
 ```
 
 `new_tab_with_cwd` 一行让新 tab 落在当前 tab 的目录里。kitty 默认的 `new_tab` 不带 `--cwd`，新 tab 会回 home / 启动目录，所以必须换成 `new_tab_with_cwd`；它依赖 shell integration 上报的 OSC 7（Omarchy 的 `shell_integration no-cursor` 只是不改光标形状，上报仍然开着），拿不到上报时才退回启动目录。
