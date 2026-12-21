@@ -158,17 +158,18 @@ nix run .#link-dotfiles          # 加 -- --dry-run 预览
 **kitty（字体大小等）**：`~/.config/kitty` 现在是指向 `home/kitty/` 的符号链接，`kitty.conf` 里：
 
 ```conf
-include ~/.local/state/omarchy/current/theme/kitty.conf   # Omarchy 主题（只管颜色）
+include ~/.local/state/omarchy/current/theme/kitty.conf   # Omarchy 主题（只管颜色），必须最前
 font_family OpenMono Nerd
-font_size 18.0
+font_size 12.0                                            # 值随你改
 map --allow-fallback=shifted,ascii kitty_mod+t new_tab_with_cwd
 ```
 
 `new_tab_with_cwd` 一行让新 tab 落在当前 tab 的目录里。kitty 默认的 `new_tab` 不带 `--cwd`，新 tab 会回 home / 启动目录，所以必须换成 `new_tab_with_cwd`；它依赖 shell integration 上报的 OSC 7（Omarchy 的 `shell_integration no-cursor` 只是不改光标形状，上报仍然开着），拿不到上报时才退回启动目录。
 
-改大小就是改 `home/kitty/kitty.conf` 这一行 → 存盘 → 在 kitty 里 `ctrl+shift+f5` 重读，或开新窗口。改完提交，之后换机器 `nix run .#link-dotfiles` 就带过去了。
+改大小就是改 `home/kitty/kitty.conf` 这一行 → 存盘即生效（kitty 的 `auto_reload_config` 默认 0.1s 去抖自动重读，也可以 `ctrl+shift+f5`）。改完提交，之后换机器 `nix run .#link-dotfiles` 就带过去了。
 
-不装 home-manager 的原因：本机是 Arch + pacman 的 kitty，`programs.kitty.font.size` 是 home-manager 模块（NixOS 那套），要引得单独引一个 home-manager 来接管 `~/.config`，跟这里 `home/` + 链接的做法重复且互相打架。kitty 的配置本来就是纯文本，让 flake 管「文件在哪」，比让 Nix 生成「文件内容」更省事——还能直接编辑、即时生效。优先级：`/etc/xdg/kitty/kitty.conf`（Omarchy 默认 `font_size 9.0`）→ 本文件，`include` 是就地展开的，写在后面的赢。临时改大小用 `ctrl+shift+plus` / `ctrl+shift+minus`，不必动配置。
+不装 home-manager 的原因：本机是 Arch + pacman 的 kitty，`programs.kitty.font.size` 是 home-manager 模块（NixOS 那套），要引得单独引一个 home-manager 来接管 `~/.config`，跟这里 `home/` + 链接的做法重复且互相打架。kitty 的配置本来就是纯文本，让 flake 管「文件在哪」，比让 Nix 生成「文件内容」更省事——还能直接编辑、即时生效。优先级（kitty 是「后读到的赢」）：`/etc/xdg/kitty/kitty.conf`（Omarchy 默认 `font_size 9.0`）→ `~/.config/kitty/kitty.conf`（即本文件）→ 命令行 `kitty -o key=value`。前两层里本文件必赢，`include` 是就地展开的，所以主题的色值只会被写在它后面的行覆盖；只有 `-o` 能压过它，而 Omarchy 启动 kitty 只传 `--working-directory`，没有 `-o`，所以本文件实际就是最高。
+一个坑：`omarchy-refresh-config kitty/kitty.conf` 会 `cp -f` 写穿这个符号链接，把 Omarchy 模板塞进仓库文件；真按了就用 `git checkout -- home/kitty/kitty.conf` 还原。临时改大小用 `ctrl+shift+plus` / `ctrl+shift+minus`，不必动配置。
 
 **starship**：来自 `pkgsDsh.starship`（nixpkgs 26.11，1.28.0）——用 26.11 是因为 25.11 里还是 1.24.2，和你原来的系统版 1.28.1 差得远。它在 `~/.nix-profile/bin`，优先于 `/usr/bin/starship`（pacman 装的 1.28.1，可以留着也可以 `sudo pacman -Rns starship`）。`~/.config/starship.toml` 保持原样，不受影响。
 
