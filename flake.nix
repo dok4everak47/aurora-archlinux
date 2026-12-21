@@ -2,7 +2,9 @@
   description = "dok4ever 的 Nix 环境（Arch/Omarchy；无 NixOS、无 home-manager）";
 
   inputs = {
-    # 25.11：给 fcitx5-rime 用。锁在具体 rev 上，避免跟着频道漂移触发重编
+    # 25.11：fcitx5-rime 和 mu 用。锁在具体 rev 上，避免跟着频道漂移触发重编。
+    # 25.11 已于 2026-06-30 EOL（分支冻在 7 月初），这条输入不会再收到更新。
+    # fcitx5-rime 卡在这里的真实原因是 glibc，见下面 pkgs.fcitx5-rime 处的注释。
     nixpkgs.url = "github:NixOS/nixpkgs/b6018f87da91d19d0ab4cf979885689b469cdd41";
 
     # 26.11：dsh 只存在于这个频道。用 tarball 而不是 github:，
@@ -73,7 +75,15 @@
               pkgsDsh.deepseek-harness
               # TUI 入口：bin/dsh-tui + bin/dst（委托 ~/.dsh/profiles/dsh-tui）
               dshTuiPkg
-              # fcitx5-rime 留在 25.11：换 26.11 会从源码重编整条链
+              # fcitx5-rime 留在 25.11（5.1.12）。**不是**因为要从源码重编 ——
+              # 26.11 的 5.1.16 整条链其实都在 binary cache 里（纯下载）。真正
+              # 卡住的是 glibc：它是按 glibc 2.44 构建的，本机 Arch 只有 2.43，
+              # 插件 dlopen 进系统 fcitx5 时 lua 的符号版本对不上，addon 加载失败：
+              #   Failed to load library for addon rime on
+              #   .../lib/fcitx5/librime.so: /usr/lib/libm.so.6:
+              #   version `GLIBC_2.44' not found (required by ...-lua-5.2.4/.../liblua.so.5.2)
+              # 等 Arch 的 glibc ≥ 2.44 再把这行改成 pkgsDsh.fcitx5-rime，
+              # 检查步骤见 README「fcitx5-rime 为什么卡在 25.11」。
               pkgs.fcitx5-rime
               # sheldon 两个频道同为 0.8.5，留 25.11 省一次 Rust 构建
               pkgs.sheldon

@@ -38,9 +38,65 @@ nix flake update
 
 - **没有 home-manager**：不接管 `~/.nix-profile`，不碰 dotfiles；`nix profile install <这个 flake>` 得到一个条目，`nix profile rollback` 可回滚。
 - **`packages.default` 用 `symlinkJoin`**：把 dsh 和 fcitx5-rime 合成一个 profile 条目，`bin/`、`lib/`、`share/` 都可用（fcitx5 认 `share/fcitx5/addon` 和 `lib/fcitx5`）。
-- **两个输入版本不同是故意的**：dsh 需要它自己的 nixpkgs 26.11；`fcitx5-rime` 的 `nixpkgs.follows = "nixpkgs"` 复用 25.11。把 dsh 也 follows 成 25.11 会导致**从源码重编**，不要改。
+- **两个输入版本不同是故意的**：dsh 需要它自己的 nixpkgs 26.11；`fcitx5-rime` 的 `nixpkgs.follows = "nixpkgs"` 复用 25.11。把 dsh 也 follows 成 25.11 会导致**从源码重编**，不要改。反过来，fcitx5-rime 为什么不能跟 26.11，见下一节。
 - **输入用绝对 `path:`**：纯求值模式下 `path:../deepseek-harness` 会被解析到 `/nix/store/deepseek-harness`（不存在）。所以写死 `/home/dok4ever/nix/...`；换机器/换目录时要一起改。
 - **`/etc/nixos` 不存在也不用建**：那是 NixOS 的东西。这里的系统配置只有 `/etc/nix/nix.conf`，已由 `nix/nix.conf` 托管。
+
+## fcitx5-rime 为什么卡在 25.11（2026-12-21 实测）
+
+一句话：**不是编译问题，是 glibc 版本问题**。换 26.11 能纯下载装好，但加载失败。
+
+25.11 已于 2026-06-30 EOL（分支冻在 `cd648d6`，2026-07-06），而 26.11 里 fcitx5-rime 是
+5.1.16（librime 1.17.0，rime-data 2026-10-08）。实际试了一遍：
+
+1. `pkgsDsh.fcitx5-rime` **完全命中缓存**：`nix build` 只下载 8 个路径（30 MiB），一次编译都没有。
+   旧注释里"换 26.11 会从源码重编整条链"已经不成立。
+2. `nix profile upgrade nixfiles` 正常，profile 换到新 env，`rime.conf` 里 `Version=5.1.16`。
+3. 重启 fcitx5 后 rime 直接消失（输入法回落 `keyboard-us`，`fcitx5-remote -s rime` 无效），
+   journal 里：
+
+   ```
+   Failed to load library for addon rime on "/home/dok4ever/.nix-profile/lib/fcitx5/librime.so".
+   Error: /usr/lib/libm.so.6: version `GLIBC_2.44' not found
+          (required by /nix/store/…-lua-5.2.4/lib/liblua.so.5.2)
+   ```
+
+原因：这个 rime 插件是 **dlopen 进 Arch 自己的 fcitx5 进程**的，进程里已经加载了 Arch 的
+libm/libc（soname 相同），nix 那套 glibc 会被跳过。26.11 的 nixpkgs 用 **glibc 2.44** 构建，
+本机 Arch 是 **2.43**，于是符号版本缺失。25.11 的 5.1.12 只用 2.43 里已有的符号，所以能跑。
+
+**不影响其他包**：dsh、git、emacs 都是独立进程，用自己的 RPATH 加载 nix glibc，不共享 Arch
+进程的符号表。只有"作为插件加载进系统程序"这一类才有这个问题（fcitx5 插件、GTK/Qt
+immodule、在系统进程里 dlopen 的库）。
+
+其他可行但都不划算的路线：
+
+- **nixos-26.05**：glibc 2.42、fcitx5-rime 5.1.13 —— 能跑，但只比 5.1.12 多一个 patch，
+  还要为它多挂第三个 nixpkgs 输入。
+- **把 fcitx5 本体也换成 nix 的 26.11**：整条链自洽，但要接管 Omarchy 的
+  `omarchy-fcitx5.service` 和 immodule，收益不值这些麻烦。
+- **patchelf 硬改符号版本**：不安全，不做。
+
+解除条件：Arch 的 glibc ≥ 2.44 之后，把 `flake.nix` 里那行改成 `pkgsDsh.fcitx5-rime`
+即可（缓存已就绪，不需要编译）。检查：
+
+```bash
+getconf GNU_LIBC_VERSION                      # 本机，当前 2.43
+nix eval --raw --impure --expr '(builtins.getFlake "/home/dok4ever/nix/nixfiles").inputs.nixpkgs-dsh.legacyPackages.aarch64-linux.glibc.version'   # 26.11 要求，当前 2.44
+```
+
+两个版本比一下，本机 ≥ 26.11 的才能换。
+
+出事时的回滚（本次已经用过）：
+
+```bash
+nix profile rollback
+systemctl --user restart omarchy-fcitx5
+journalctl --user -u omarchy-fcitx5 -n 30 --no-pager | grep -i rime   # 应看到 Loaded addon rime
+```
+
+升级前记得备份 `~/.local/share/fcitx5/rime`（本次留了 `rime-backup-20261221.tar.zst`，46M，
+确认不需要后删）。
 
 ## dsh-tui（TUI 入口）
 
