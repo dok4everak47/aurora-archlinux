@@ -141,8 +141,9 @@ rm -rf ~/nix/deepseek-harness ~/nix/fcitx5-rime   # 只丢掉两个壳 flake 的
 `home/` 下是受管的点文件，`scripts/link-dotfiles.sh` 把它们符号链接到 `$HOME`（已存在的普通文件会先备份成 `*.bak.<时间戳>`）：
 
 ```
-home/zshenv  →  ~/.zshenv     所有 zsh 都读：Omarchy 环境 + Nix profile 优先
-home/zshrc   →  ~/.zshrc      交互式：补全、历史、别名、starship、yazi 的 y()
+home/zshenv  →  ~/.zshenv          所有 zsh 都读：Omarchy 环境 + Nix profile 优先
+home/zshrc   →  ~/.zshrc           交互式：补全、历史、别名、starship、yazi 的 y()
+home/kitty/  →  ~/.config/kitty/   kitty 的字体与快捷键等（目录整体链接）
 ```
 
 用法（在仓库目录里执行，链接的是仓库里的**可变文件**，不是 store 副本，所以改完立即生效）：
@@ -153,6 +154,18 @@ nix run .#link-dotfiles          # 加 -- --dry-run 预览
 ```
 
 之后的改法就是「直接编辑」：`~/.zshrc` 本身就是仓库里的 `home/zshrc`，改完 `git diff` / `git commit` 即可，不用重新 install。
+
+**kitty（字体大小等）**：`~/.config/kitty` 现在是指向 `home/kitty/` 的符号链接，`kitty.conf` 里：
+
+```conf
+include ~/.local/state/omarchy/current/theme/kitty.conf   # Omarchy 主题（只管颜色）
+font_family OpenMono Nerd
+font_size 12.0
+```
+
+改大小就是改 `home/kitty/kitty.conf` 这一行 → 存盘 → 在 kitty 里 `ctrl+shift+f5` 重读，或开新窗口。改完提交，之后换机器 `nix run .#link-dotfiles` 就带过去了。
+
+不装 home-manager 的原因：本机是 Arch + pacman 的 kitty，`programs.kitty.font.size` 是 home-manager 模块（NixOS 那套），要引得单独引一个 home-manager 来接管 `~/.config`，跟这里 `home/` + 链接的做法重复且互相打架。kitty 的配置本来就是纯文本，让 flake 管「文件在哪」，比让 Nix 生成「文件内容」更省事——还能直接编辑、即时生效。优先级：`/etc/xdg/kitty/kitty.conf`（Omarchy 默认 `font_size 9.0`）→ 本文件，`include` 是就地展开的，写在后面的赢。临时改大小用 `ctrl+shift+plus` / `ctrl+shift+minus`，不必动配置。
 
 **starship**：来自 `pkgsDsh.starship`（nixpkgs 26.11，1.28.0）——用 26.11 是因为 25.11 里还是 1.24.2，和你原来的系统版 1.28.1 差得远。它在 `~/.nix-profile/bin`，优先于 `/usr/bin/starship`（pacman 装的 1.28.1，可以留着也可以 `sudo pacman -Rns starship`）。`~/.config/starship.toml` 保持原样，不受影响。
 
