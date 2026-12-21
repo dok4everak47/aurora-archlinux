@@ -8,7 +8,7 @@ dok4ever 的 Nix 环境版本库（Arch / Omarchy，**不用 NixOS、不用 home
 ## 结构
 
 ```
-flake.nix                 输入：nixpkgs(nixos-25.11) + 两个本地 flake；输出：包 / 应用
+flake.nix                 输入：nixpkgs(25.11) + nixpkgs-dsh(26.11) + nixpkgs-unstable(zed 用)；输出：包 / 应用
 flake.lock                锁定的 rev 与 narHash
 nix/nix.conf              系统 /etc/nix/nix.conf 的真值（含镜像块）
 scripts/switch-nix-mirror.sh   切换镜像（幂等、带备份、自校验）
@@ -17,7 +17,7 @@ scripts/switch-nix-mirror.sh   切换镜像（幂等、带备份、自校验）
 ## 日常命令
 
 ```bash
-# 构建当前声明的整套环境（dsh + fcitx5-rime）
+# 构建当前声明的整套环境（dsh + fcitx5-rime + zed + 日常工具）
 nix build .#default && ls result/bin
 
 # 用它替换 ~/.nix-profile 里的手装条目（先 remove 旧的，避免重复）
@@ -38,7 +38,7 @@ nix flake update
 
 - **没有 home-manager**：不接管 `~/.nix-profile`，不碰 dotfiles；`nix profile install <这个 flake>` 得到一个条目，`nix profile rollback` 可回滚。
 - **`packages.default` 用 `symlinkJoin`**：把 dsh 和 fcitx5-rime 合成一个 profile 条目，`bin/`、`lib/`、`share/` 都可用（fcitx5 认 `share/fcitx5/addon` 和 `lib/fcitx5`）。
-- **两个输入版本不同是故意的**：dsh 需要它自己的 nixpkgs 26.11；`fcitx5-rime` 的 `nixpkgs.follows = "nixpkgs"` 复用 25.11。把 dsh 也 follows 成 25.11 会导致**从源码重编**，不要改。反过来，fcitx5-rime 为什么不能跟 26.11，见下一节。
+- **三个输入版本不同是故意的**：dsh 需要它自己的 nixpkgs 26.11；`fcitx5-rime` 的 `nixpkgs.follows = "nixpkgs"` 复用 25.11。把 dsh 也 follows 成 25.11 会导致**从源码重编**，不要改。反过来，fcitx5-rime 为什么不能跟 26.11，见下一节。第三个 `nixpkgs-unstable` 只给 zed 用，见「zed」一节。
 - **输入用绝对 `path:`**：纯求值模式下 `path:../deepseek-harness` 会被解析到 `/nix/store/deepseek-harness`（不存在）。所以写死 `/home/dok4ever/nix/...`；换机器/换目录时要一起改。
 - **`/etc/nixos` 不存在也不用建**：那是 NixOS 的东西。这里的系统配置只有 `/etc/nix/nix.conf`，已由 `nix/nix.conf` 托管。
 
@@ -97,6 +97,57 @@ journalctl --user -u omarchy-fcitx5 -n 30 --no-pager | grep -i rime   # 应看�
 
 升级前记得备份 `~/.local/share/fcitx5/rime`（本次留了 `rime-backup-20261221.tar.zst`，46M，
 确认不需要后删）。
+
+## zed（nixpkgs unstable，2026-12-21 实测）
+
+`nixpkgs-unstable` 是独立输入（频道 tarball，`unstable` 分支，锁在
+`1e69be93f906` = 27.05pre1144026，2026-12-17），只有 zed 用它；25.11/26.11 两条
+输入不动，所以 fcitx5-rime 的 glibc 结论不受影响。
+
+```bash
+nix flake update nixpkgs-unstable    # 只动这一条输入
+nix build .#zed                      # 只编 zed
+nix profile upgrade nixfiles         # 换进 profile
+```
+
+`~/.nix-profile/bin` 里最终有三个名字：
+
+| 命令 | 是什么 |
+| --- | --- |
+| `zed` | 图形入口（`zed <文件>`，加了一层 LD_LIBRARY_PATH，见下） |
+| `zeditor` | 同上，desktop 文件里的 `Exec=zeditor` 走这条，所以启动器里能开 |
+| `zed-cli` | nixpkgs 原来的 CLI 前端，`--version` / `--help` / CLI 模式用它 |
+
+版本注意：unstable 里 zed 是 **1.32.0**，Arch `omarchy` 仓库的 `zed` 已经是 1.33.0。
+要更新就跟上面的 `nix flake update` 走；想让它和系统包同版本只能等 nixpkgs 合并。
+
+**为什么要包一层、而且最后跑 GL。** nix 的 zed 是 nix glibc 链接的，图片栈全是
+dlopen，但 nix 的 glibc 进程不看 Arch 的 `/etc/ld.so.cache`，默认 `LD_LIBRARY_PATH`
+里只有 `$out/lib` + glibc + gcc，于是：
+
+1. EGL 起不来 → wgpu 的 GL 后端 `Failed to get default display`；
+2. Vulkan ICD（`/usr/lib/libvulkan_aurora.so`）缺 `libdrm` → `Failed to create
+   surface ... {}`；
+3. 补上系统库之后 Vulkan 仍然不行：Mesa 的 Asahi Vulkan 驱动（Borealis）
+   `conformance_version` 是 0，wgpu 判定 `Adapter is not Vulkan compliant, hiding
+   adapter`，把唯一的 adapter 隐藏掉 → `No GPU adapters found`。
+
+所以 flake 里那个 `zed` 包绕开 nixpkgs 的 C wrapper，直接跑
+`libexec/.zed-editor-wrapped`，并把它的 RUNPATH 当 `LD_LIBRARY_PATH` 前缀、
+`/usr/lib` 追加在末尾（nix 的库优先，系统库只在 nix 没有时兜底）。这样 wgpu
+自动落到 GL 后端（`Selected GPU adapter: "Apple M4 Pro (G16S B1)" (Gl)`），窗口
+正常打开。等驱动合规或 wgpu 放宽后，这里不用改，wgpu 会自己优先选回 Vulkan。
+
+排查用的命令（下次再出问题先看这两处）：
+
+```bash
+grep -iE 'Selected GPU|not Vulkan compliant|Failed to create surface' ~/.local/share/zed/logs/Zed.log
+LD_LIBRARY_PATH="$(patchelf --print-rpath $(readlink -f ~/.nix-profile/bin/zed))/usr/lib" \
+  ~/.nix-profile/bin/zed-cli --version
+```
+
+另外，被 `kill -9` 打掉的 zed 会留下 `~/.local/share/zed/zed-stable.sock`，之后所有
+启动都静默退出（日志一行不写）。删掉这个 socket 再启动即可。
 
 ## dsh-tui（TUI 入口）
 

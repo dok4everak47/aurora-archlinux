@@ -10,9 +10,13 @@
     # 26.11：dsh 只存在于这个频道。用 tarball 而不是 github:，
     # 因为本机未登录 GitHub，github: 会撞 API 限流（HTTP 403）
     nixpkgs-dsh.url = "https://channels.nixos.org/nixos-26.11/nixexprs.tar.zst";
+
+    # unstable：zed 用。同样走频道 tarball（github: 会撞未登录的 API 限流）。
+    # 这条输入只有 zed 用，其他包仍走上面锁定的 25.11 / 26.11，互不影响。
+    nixpkgs-unstable.url = "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.zst";
   };
 
-  outputs = { self, nixpkgs, nixpkgs-dsh }:
+  outputs = { self, nixpkgs, nixpkgs-dsh, nixpkgs-unstable }:
     let
       systems = [ "aarch64-linux" "x86_64-linux" ];
       forAllSystems = nixpkgs.lib.genAttrs systems;
@@ -21,6 +25,7 @@
         let
           pkgs = nixpkgs.legacyPackages.${system};
           pkgsDsh = nixpkgs-dsh.legacyPackages.${system};
+          pkgsUnstable = nixpkgs-unstable.legacyPackages.${system};
 
           # ── dsh-tui（@deepseek-harness-tui/dsh-tui）─────────────────────
           # 不走 npm 全局安装：这个包真正跑的是 $DSH_HOME/profiles/dsh-tui 里的
@@ -67,8 +72,42 @@
             name = "dsh-tui";
             paths = [ (mkDshTui "dsh-tui") (mkDshTui "dst") ];
           };
+
+          # zed-editor 装出来的二进制叫 zeditor（上游名），命令行里习惯敲 zed，
+          # 这里并一层补 bin/zed 软链，desktop 文件、图标、libexec 原样保留。
+          #
+          # 为什么不直接跑 nixpkgs 自带的 bin/zeditor：它是个 C wrapper，会把
+          # LD_LIBRARY_PATH 换成「nix 的 glibc/gcc」，系统图形栈一律 dlopen 不到
+          # （nix 的 glibc 进程不看 Arch 的 /etc/ld.so.cache）：
+          #   - EGL 起不来 → wgpu 的 GL 后端 "Failed to get default display"
+          #   - Vulkan ICD 缺 libdrm → "Failed to create surface ... {}"
+          # 所以这里绕过 C wrapper，直接跑 libexec/.zed-editor-wrapped，并把它的
+          # 原 RUNPATH 当作 LD_LIBRARY_PATH 前缀、/usr/lib 追加在最后：
+          # nix 的库照旧优先，Arch 的系统库只在 nix 没有时兜底（EGL/GLES 的
+          # mesa vendor 库、libdrm 等）。
+          #
+          # 最后跑的是 wgpu 的 GL 后端而不是 Vulkan：Mesa 的 Asahi Vulkan 驱动
+          # （Borealis）conformance_version 是 0，wgpu 判定 "not Vulkan compliant"
+          # 会把唯一 adapter 隐藏掉（Zed.log 里能看到这句），只剩 GL 可用。
+          # 等驱动合规 / wgpu 放宽后无需改这里，wgpu 会自己优先选 Vulkan。
+          zed = pkgs.symlinkJoin {
+            name = "zed";
+            paths = [ pkgsUnstable.zed-editor ];
+            nativeBuildInputs = [ pkgs.makeWrapper pkgs.patchelf ];
+            postBuild = ''
+              rpath=$(patchelf --print-rpath ${pkgsUnstable.zed-editor}/libexec/.zed-editor-wrapped)
+              # 原 CLI 前端（bin/zeditor，带 --version / --help / CLI 模式）另存为
+              # zed-cli：它再往下会走 C wrapper，环境变量会被换掉，所以只留作 CLI。
+              ln -s ${pkgsUnstable.zed-editor}/bin/zeditor $out/bin/zed-cli
+              rm $out/bin/zeditor
+              makeWrapper ${pkgsUnstable.zed-editor}/libexec/.zed-editor-wrapped $out/bin/zeditor \
+                --set LD_LIBRARY_PATH "$rpath:/usr/lib" \
+                --suffix PATH : ${pkgsUnstable.nodejs}/bin:${pkgsUnstable.bubblewrap}/bin
+              ln -s zeditor $out/bin/zed
+            '';
+          };
         in {
-          # 一次装齐：dsh（26.11）+ fcitx5-rime（25.11）+ 日常工具
+          # 一次装齐：dsh（26.11）+ fcitx5-rime（25.11）+ zed（unstable）+ 日常工具
           default = pkgs.symlinkJoin {
             name = "dok4ever-env";
             paths = [
@@ -123,6 +162,13 @@
                 p.tree-sitter-dockerfile
               ]))
 
+              # --- zed 编辑器（nixpkgs unstable）---
+              # 走 unstable 是因为 zed 更新快，稳定频道版本明显落后。
+              # 与 Arch omarchy 仓库的 zed 包不冲突：~/.nix-profile/bin 排在
+              # /usr/bin 前面，`zed` 解析到这个；升级走
+              #   nix flake update nixpkgs-unstable && nix profile upgrade nixfiles
+              zed
+
               # --- emacs-config 用到的工具链（原 macOS 系统包 / Homebrew 的位置）---
               # C 与 ARM64 汇编：clangd 喂 eglot，clang-format 给保存即格式化
               pkgsDsh.clang-tools
@@ -148,6 +194,8 @@
 
           deepseek-harness = pkgsDsh.deepseek-harness;
           fcitx5-rime = pkgs.fcitx5-rime;
+          # 单独 `nix build .#zed` / `nix run .#zed` 用（含 bin/zed 别名）
+          inherit zed;
           # 单独 `nix build .#dsh-tui` / `nix run .#dsh-tui` 用
           dsh-tui = dshTuiPkg;
 
