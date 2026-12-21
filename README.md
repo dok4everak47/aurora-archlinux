@@ -42,6 +42,57 @@ nix flake update
 - **输入用绝对 `path:`**：纯求值模式下 `path:../deepseek-harness` 会被解析到 `/nix/store/deepseek-harness`（不存在）。所以写死 `/home/dok4ever/nix/...`；换机器/换目录时要一起改。
 - **`/etc/nixos` 不存在也不用建**：那是 NixOS 的东西。这里的系统配置只有 `/etc/nix/nix.conf`，已由 `nix/nix.conf` 托管。
 
+## dsh-tui（TUI 入口）
+
+`@deepseek-harness-tui/dsh-tui` 的入口并进了 `packages.default`，所以 `~/.nix-profile/bin`
+下同时有 `dsh-tui` 和短别名 `dst`，**不需要 `npm install -g`**。
+
+结构上它本来就是「瘦壳 + 委托」：
+
+```
+~/.nix-profile/bin/dsh-tui（nix 提供，本仓库的脚本）
+  └─ $DSH_HOME/profiles/dsh-tui/node_modules/@deepseek-harness-tui/dsh-tui/bin/dsh-tui.js
+       └─ exec dsh --profile dsh-tui
+```
+
+- **首次运行**：flake 里的入口发现 profile 里没有副本，就用 dsh 自带的 pnpm
+  （11.27.0，随 dsh 一起装）执行
+  `dsh plugin --profile dsh-tui add -w @deepseek-harness-tui/dsh-tui@<版本>`，
+  包装进 `~/.dsh/profiles/dsh-tui`，之后每次直接委托。
+- **可变状态在 profile 里**：会话、登录、设置、插件都在 `$DSH_HOME/profiles/dsh-tui`，
+  不进 `/nix/store`。`dsh --profile dsh-tui` 与 `dsh-tui` 等价（后者多了
+  `doctor` / `version` / `safe` 等启动器命令）。
+- **版本对齐**：`dshTuiVersion` 写在 `flake.nix` 里（当前 0.21.3）。升 TUI：
+  改版本号 → `nix build .#default` → `nix profile upgrade nixfiles`；
+  再跑一次 `dsh-tui version` 让它按新版本重装 profile。或者绕过 flake 直接
+  `dsh plugin --profile dsh-tui add -w @deepseek-harness-tui/dsh-tui@<版本>`。
+- **node 用 26.11 的 `nodejs_24`（24.22.3）**：与 dsh 自带的 node 同版本，满足
+  `^24.22.3 || >=26.13.1`；入口脚本用绝对路径的 node 跑副本，不依赖 PATH 里的 mise node。
+- **想彻底隔离**：`DSH_HOME=~/…/dsh-tui-home dsh-tui`，会话、登录、设置全独立
+  （要重新 `/auth` 或 `/provider`）。
+- **不做 `buildNpmPackage`**：这个包把 `@dsh-std/*` 以 `bundledDependencies` 塞在
+  tarball 的 `node_modules` 里，而 `0.1.0` 这些版本**没发到 npm**（registry 上只有
+  `0.1.0-rc1`/`rc2`）；自己 `npm ci` 会拿到不存在的可选依赖，装出来的依赖树和发布者
+  实跑的不是同一棵。peer 依赖还有 30+ 个 `@deepseek-ai/dsh-*`、optional 里带 `sharp`
+  原生模块，每次 rc 升级都要重算 `npmDepsHash`。所以 store 只管运行时和入口，包留在 profile。
+- **已知 skew**：`dsh --profile dsh-tui --dump-config` 会警告 `tool-ralph`、
+  `tool-subagent-list-agents` 两个 patch 条目找不到——它们是 0.3.0 才有的工具行，
+  0.2.2-rc.3 里不存在，跳过即可，TUI 照常启动。
+- **`doctor` 里 pnpm 那行可能是 ✗**：dsh 自带 pnpm 11.27.0，但只在它自己的进程 PATH
+  里；启动器探测的是外层 PATH。所以裸 shell 下 `doctor` 会报 `pnpm: not found`，
+  实际不影响：装/升 profile 走的是 `dsh plugin`（用它自带的 pnpm），我测过 PATH 里
+  没有 pnpm 也能 bootstrap。只有 `/update` 迁移「全局启动器」那一步才真需要外层 pnpm
+  ——而我们本来就没装全局启动器。
+
+日常命令补充：
+
+```bash
+nix run .#dsh-tui                # 不装 profile 也能用（内部会 bootstrap）
+dsh-tui doctor                   # dsh / pnpm / profile / 凭据 自检
+dsh-tui version                  # 启动器与 profile 版本
+dsh plugin --profile dsh-tui add -w @deepseek-harness-tui/dsh-tui@0.21.3
+```
+
 ## 迁移记录（2026-12-20）
 
 原来 `~/.nix-profile` 里是两条手装条目，现在合并成一条：

@@ -19,12 +19,60 @@
         let
           pkgs = nixpkgs.legacyPackages.${system};
           pkgsDsh = nixpkgs-dsh.legacyPackages.${system};
+
+          # ── dsh-tui（@deepseek-harness-tui/dsh-tui）─────────────────────
+          # 不走 npm 全局安装：这个包真正跑的是 $DSH_HOME/profiles/dsh-tui 里的
+          # 副本，`npm i -g` 只是瘦启动器。这里让 flake 提供 node + dsh + 入口，
+          # 首次运行时由 dsh 自带的 pnpm 把包装进 profile（可写状态，不进 store）。
+          #
+          # 升 TUI 版本：改这里 → nix build → 再 nix profile upgrade nixfiles；
+          # 之后入口会用新版本号重装 profile（或手动：
+          #   dsh plugin --profile dsh-tui add -w @deepseek-harness-tui/dsh-tui@<版本>）
+          dshTuiVersion = "0.21.3";
+          dsh = pkgsDsh.deepseek-harness;
+
+          # 一个名字一份脚本：dsh-tui 与短别名 dst
+          mkDshTui = name: pkgsDsh.writeShellApplication {
+            inherit name;
+            # 24.22.3：与 dsh 自带的 node 同版本，满足 ^24.22.3 || >=26.13.1
+            runtimeInputs = [ pkgsDsh.nodejs_24 ];
+            text = ''
+              dsh_home="''${DSH_HOME:-$HOME/.dsh}"
+              profile_dir="$dsh_home/profiles/dsh-tui"
+              bin="$profile_dir/node_modules/@deepseek-harness-tui/dsh-tui/bin/dsh-tui.js"
+
+              export DSH_HOME="$dsh_home"
+              # dsh 只从 $DSH_HOME/profiles 启动 profile，放在最前面；
+              # 不借用任何全局安装
+              export PATH="${dsh}/bin:$PATH"
+
+              if [ ! -f "$bin" ]; then
+                printf '[dsh-tui] 首次运行：把 @deepseek-harness-tui/dsh-tui@%s 装进 %s\n' \
+                  "${dshTuiVersion}" "$profile_dir" >&2
+                dsh plugin --profile dsh-tui add -w \
+                  "@deepseek-harness-tui/dsh-tui@${dshTuiVersion}"
+              fi
+              if [ ! -f "$bin" ]; then
+                printf '[dsh-tui] 装完仍找不到 %s\n' "$bin" >&2
+                exit 1
+              fi
+
+              exec node "$bin" "$@"
+            '';
+          };
+
+          dshTuiPkg = pkgsDsh.symlinkJoin {
+            name = "dsh-tui";
+            paths = [ (mkDshTui "dsh-tui") (mkDshTui "dst") ];
+          };
         in {
           # 一次装齐：dsh（26.11）+ fcitx5-rime（25.11）+ 日常工具
           default = pkgs.symlinkJoin {
             name = "dok4ever-env";
             paths = [
               pkgsDsh.deepseek-harness
+              # TUI 入口：bin/dsh-tui + bin/dst（委托 ~/.dsh/profiles/dsh-tui）
+              dshTuiPkg
               # fcitx5-rime 留在 25.11：换 26.11 会从源码重编整条链
               pkgs.fcitx5-rime
               # sheldon 两个频道同为 0.8.5，留 25.11 省一次 Rust 构建
@@ -90,6 +138,8 @@
 
           deepseek-harness = pkgsDsh.deepseek-harness;
           fcitx5-rime = pkgs.fcitx5-rime;
+          # 单独 `nix build .#dsh-tui` / `nix run .#dsh-tui` 用
+          dsh-tui = dshTuiPkg;
 
           # 系统 nix.conf 的真值（带镜像块），用来 diff / 审阅
           nix-conf = pkgs.writeText "nix.conf" (builtins.readFile ./nix/nix.conf);
@@ -134,6 +184,10 @@
         });
 
       apps = forAllSystems (system: {
+        dsh-tui = {
+          type = "app";
+          program = "${self.packages.${system}.dsh-tui}/bin/dsh-tui";
+        };
         switch-nix-mirror = {
           type = "app";
           program = "${self.packages.${system}.switch-nix-mirror}/bin/switch-nix-mirror";
